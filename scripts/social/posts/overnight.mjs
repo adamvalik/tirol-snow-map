@@ -9,6 +9,8 @@
 //   --hut-kind KIND    wood or metal: how the hut is drawn, default as the app draws it
 //   --trim M           metres cut from the start of day 1 and the end of day 2, default 400
 //   --seconds S        length of the reel, default 20
+//   --depth            add the estimated snow depth, as in the track reel: a third number with a
+//                      bar, and a snow cap on the profile as deep as the snow along the way
 // Files without times (planned routes) get them from the usual hiking-time rule:
 //   --date YYYY-MM-DD  day 1, default today (day 2 is the day after)
 //   --start HH:MM      when day 1 starts, default 08:00; --start2 the same for day 2
@@ -18,11 +20,12 @@
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { QUICK, SITE, TERRAIN, TZ, arg, brand, credit, fly, frame, mapPage, today } from '../core.mjs';
-import { RAD, along, at, bearing, climb, dist, kindOf, readGpx, resample, smooth } from '../gpx.mjs';
+import { QUICK, SITE, TERRAIN, TZ, arg, brand, browser, credit, fly, frame, mapPage, today } from '../core.mjs';
+import { RAD, along, at, bearing, climb, depthsInPage, dist, kindOf, readGpx, resample, smooth } from '../gpx.mjs';
 
-export const usage = 'overnight --gpx DAY1 --gpx2 DAY2 [--title TEXT] [--kind TEXT] [--hut-kind wood|metal] [--trim M] [--seconds S] [--date YYYY-MM-DD] [--start HH:MM] [--start2 HH:MM]';
+export const usage = 'overnight --gpx DAY1 --gpx2 DAY2 [--title TEXT] [--kind TEXT] [--hut-kind wood|metal] [--trim M] [--seconds S] [--depth] [--date YYYY-MM-DD] [--start HH:MM] [--start2 HH:MM]';
 export const needs = ['gpx', 'gpx2'];
+const DEPTH = process.argv.includes('--depth');
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -91,6 +94,37 @@ const skyColor = (alt) => {
   const f = (alt - a1) / (a0 - a1);
   return `rgb(${c1.map((c, j) => Math.round(c + (c0[j] - c) * f))})`;
 };
+
+/** The facts of the "Sunrise, sunset and shade here" row of the hut's Place tab, on the day of `ms`. */
+async function hutSunFromApp(hut, ms) {
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 }, ignoreHTTPSErrors: true })).newPage();
+  try {
+    await page.goto(`${SITE}#map=15/${hut.lat}/${hut.lon}/0/0&layers=sun,basemap,${TERRAIN},labels,bivouacs&sun=${new Date(ms).toISOString().slice(0, 16)}Z`, { waitUntil: 'load' });
+    await page.waitForFunction(() => document.body.dataset.mapReadyMs, null, { timeout: 120_000 });
+    await page.evaluate(() => new Promise((r) => {
+      const m = window.__snowmap.map;
+      if (m.loaded() && m.areTilesLoaded()) r();
+      else m.once('idle', r);
+    }));
+    const at = await page.evaluate(([lon, lat]) => {
+      const m = window.__snowmap.map;
+      const p = m.project([lon, lat]);
+      const b = m.getCanvas().getBoundingClientRect();
+      return { x: b.left + p.x, y: b.top + p.y };
+    }, [hut.lon, hut.lat]);
+    await page.mouse.click(at.x, at.y);
+    const label = `${dayText(localMs(localDay(ms), '12:00'))}, the day of the sun light`;
+    const facts = await page.waitForFunction((label) => {
+      const row = document.querySelector('#details-body details[data-kind="sun"] .act-body');
+      const text = row?.textContent.replace(/\s+/g, ' ').trim() ?? '';
+      if (!text.includes(label) || !(text.includes('First sun') || text.includes('None on this day'))) return null;
+      return { ...Object.fromEntries([...row.querySelectorAll('dl.facts > div')].map((d) => [d.querySelector('dt').textContent, d.querySelector('dd').textContent])), text };
+    }, label, { timeout: 120_000 });
+    return facts.jsonValue();
+  } finally {
+    await page.context().close();
+  }
+}
 
 export async function run({ outDir }) {
   const { getPosition, getTimes } = await import('suncalc');
@@ -263,6 +297,16 @@ export async function run({ outDir }) {
     if (m.text().startsWith('Shadows:')) throw new Error(`The shade failed in the page: ${m.text()}`);
   });
 
+  // When the sun left the hut on day 1 and came back on day 2: the app's own "Last sun" and
+  // "First sun" from the hut's skyline, rather than sunset and sunrise over a flat horizon. Read
+  // from the hut's Place tab as a person gets it, in a page of its own with a tap on the hut.
+  const hutSunTimes = {};
+  for (const [key, ms] of [['Last sun', tArrive], ['First sun', tLeave]]) {
+    const facts = await hutSunFromApp(hut, ms).catch((e) => console.log(`${key} at the hut:`, e.message) ?? null);
+    hutSunTimes[key] = facts?.[key] ?? null;
+    console.log(`${key} at the hut on ${localDay(ms)}: ${hutSunTimes[key]}${facts ? ` (${facts.text.match(new RegExp(`${key} (over|behind)[^)]*\\)`))?.[0] ?? ''})` : ''}`);
+  }
+
   let snow = null;
   let hutIcon = null;
   const t0 = Date.now();
@@ -332,7 +376,10 @@ export async function run({ outDir }) {
         }
         return { hutIcon, snow: along && { date: along.date, sensor: along.sensor, day: along.day, route: along.route, points: along.points } };
       }, { line, gpxText, hut: { name: hut.name }, hutKind }));
-      console.log('snow along the track:', JSON.stringify({ ...snow, points: snow?.points.length }));
+      // The depth estimate at the app's profile points, as in the track reel.
+      if (DEPTH && snow) snow.depths = await mapPage.evaluate(depthsInPage, snow.day).catch((e) => console.log('depth along the track:', e.message) ?? null);
+      console.log('snow along the track:', JSON.stringify({ ...snow, points: snow?.points.length, depths: snow?.depths && Math.max(...snow.depths.filter((d) => d !== null)) }));
+      if (DEPTH && !snow?.depths) throw new Error('No snow depth estimate for this day');
     },
     // Each frame: the line, the camera, then the date and the minute on the app's own sun controls,
     // as a person would set them, and the shot once the shade for it is drawn.
@@ -371,7 +418,8 @@ export async function run({ outDir }) {
   console.log(`${count} frames in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 
   // The overlay. On top the title; at the bottom the day, the clock, the height and the distance
-  // (at night the sunset and the sunrise), and one profile over both days with the night between.
+  // (at night when the sun left the hut and came back) and with --depth the snow at the dot, and
+  // one profile over both days with the night between.
   const d1Day = localDay(P1[0][3]);
   const d2Day = localDay(P2.at(-1)[3]);
   const kind = arg('kind', d1.type ? kindOf(d1.type) : 'Hike');
@@ -388,8 +436,9 @@ export async function run({ outDir }) {
   const xOf = (s) => (s <= L1 ? (s / L1) * W1 : W1 + WN + ((s - L1) / L2) * (PW - WN - W1));
   const allEle = [...days[0].ele, ...days[1].ele];
   const [minE, maxE] = [Math.min(...allEle), Math.max(...allEle)];
-  // Room above the line for the hut on the band.
+  // Room above the line for the hut on the band, and for the snow cap.
   const TOP = 34;
+  const CAP = 30;
   const py = (e) => TOP + ((maxE - e) / (maxE - minE || 1)) * (PH - TOP - 8);
   const yHut = py(eleAt(L1));
   const curve = (from, to) => Array.from({ length: 121 }, (_, k) => from + ((to - from) * k) / 120).map((s) => `${xOf(s).toFixed(1)},${py(eleAt(s)).toFixed(1)}`);
@@ -415,6 +464,27 @@ export async function run({ outDir }) {
     }
   });
   const unseenShare = states.length ? states.filter((x) => x === 'unseen').length / states.length : 0;
+  // With --depth: the depth estimate at the app's profile points (250 m cells, evenly spaced over
+  // both days), a little smoothed so the bar moves rather than jumps; the scale reaches a round
+  // number above the deepest. The ground is then one tone, with the snow as a cap on it.
+  const rawD = snow?.depths ?? [];
+  const dSm = rawD.map((_, i) => {
+    let [sum, n] = [0, 0];
+    for (let m = Math.max(0, i - 4); m <= Math.min(rawD.length - 1, i + 4); m++) if (rawD[m] !== null) [sum, n] = [sum + rawD[m], n + 1];
+    return n ? sum / n : 0;
+  });
+  const maxD = Math.max(0, ...rawD.filter((d) => d !== null));
+  const scaleMax = [20, 30, 40, 50, 60, 80, 100, 150, 200, 300].find((v) => v >= maxD * 1.15) ?? Math.ceil(maxD / 100) * 100;
+  const depthAt = (s) => (dSm.length ? at(dSm, s, L) : 0);
+  const capPath = (from, to) => {
+    const pts = dSm.map((d, k) => [(k / (dSm.length - 1)) * L, d]).filter(([s]) => s >= from && s <= to);
+    if (pts.length < 2) return '';
+    const top = pts.map(([s, d]) => `${xOf(s).toFixed(1)},${(py(eleAt(s)) - (Math.min(d, scaleMax) / scaleMax) * CAP).toFixed(1)}`);
+    const base = [...pts].reverse().map(([s]) => `${xOf(s).toFixed(1)},${py(eleAt(s)).toFixed(1)}`);
+    return `M${top.join(' L')} L${base.join(' L')} Z`;
+  };
+  const caps = DEPTH ? `${capPath(0, L1)} ${capPath(L1 + 1e-6, L)}` : '';
+  if (DEPTH) for (const k of ['snow', 'bare', 'null']) FILL[k] = 'rgba(255,255,255,.2)';
   // The night band in the colours of the sky at the times the night frames show.
   const bandStops = Array.from({ length: 13 }, (_, k) => {
     const f = k / 12;
@@ -439,6 +509,8 @@ export async function run({ outDir }) {
         ${runs.length ? runs.map((r) => `<rect x="${r.x0.toFixed(1)}" y="0" width="${(r.x1 - r.x0 + 0.6).toFixed(1)}" height="${PH}" fill="${FILL[r.st] ?? FILL.null}"/>`).join('') : `<rect width="${PW}" height="${PH}" fill="${FILL.null}"/>`}
         <rect x="${x.toFixed(1)}" y="0" width="${(PW - x).toFixed(1)}" height="${PH}" fill="rgba(12,22,34,.6)"/>
       </g>
+      ${caps ? `<defs><clipPath id="done"><rect x="0" y="-${CAP}" width="${x.toFixed(1)}" height="${PH + CAP}"/></clipPath><clipPath id="ahead"><rect x="${x.toFixed(1)}" y="-${CAP}" width="${(PW - x).toFixed(1)}" height="${PH + CAP}"/></clipPath></defs>
+        <path d="${caps}" fill="#eef4fb" clip-path="url(#done)"/><path d="${caps}" fill="#eef4fb" opacity=".35" clip-path="url(#ahead)"/>` : ''}
       <g clip-path="url(#band)"><rect x="${W1.toFixed(1)}" y="0" width="${WN}" height="${PH}" fill="url(#night)"/>
         <rect x="${x.toFixed(1)}" y="0" width="${(PW - x).toFixed(1)}" height="${PH}" fill="rgba(12,22,34,.5)"/></g>
       <path d="M${c1.join(' L')}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="3"/>
@@ -447,7 +519,8 @@ export async function run({ outDir }) {
       ${hutIcon ? `<image href="${hutIcon}" x="${(W1 + WN / 2 - iw / 2).toFixed(1)}" y="${(yHut - iw * 0.875 - 4).toFixed(1)}" width="${iw}" height="${(iw * 0.875).toFixed(1)}"/>` : ''}
       <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="#7048e8" stroke="#fff" stroke-width="4"/></svg>
       ${runs.length ? `<div class="dim" style="display:flex;gap:30px;font-size:23px;margin-top:14px;align-items:center">
-        <span>${swatch(FILL.snow)}snow${lowest ? `, from ${lowest} m` : ''}</span><span>${swatch(FILL.bare)}bare</span>
+        ${DEPTH ? `<span>${swatch('#eef4fb')}snow depth, up to ${maxD} cm (estimate)</span>`
+          : `<span>${swatch(FILL.snow)}snow${lowest ? `, from ${lowest} m` : ''}</span><span>${swatch(FILL.bare)}bare</span>`}
         ${unseenShare >= 0.02 ? `<span><svg width="26" height="14" style="vertical-align:-1px;margin-right:9px"><defs><pattern id="h2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(120,132,144,.55)"/><rect width="3" height="8" fill="rgba(255,255,255,.55)"/></pattern></defs><rect width="26" height="14" rx="3" fill="url(#h2)"/></svg>not seen (cloud)</span>` : ''}
       </div>` : ''}`;
   };
@@ -455,13 +528,19 @@ export async function run({ outDir }) {
     const ph = phase(i);
     const s = sAt[i];
     const head = ph === 'night' ? `Night at ${hut.name}, ${num(hutEle)} m` : `Day ${ph === 'day1' ? 1 : 2}, ${dayText(tAt[i])}`;
+    // Next to the clock, a label and a number a row: the height and the distance of the day, at
+    // night when the sun left the hut and came back, and with --depth the snow with its bar.
     const stats = ph === 'night'
-      ? [['Sunset', clock(sunset)], ['Sunrise', clock(sunrise)]]
+      ? [hutSunTimes['Last sun'] ? ['Last sun', hutSunTimes['Last sun']] : ['Sunset', clock(sunset)], hutSunTimes['First sun'] ? ['First sun', hutSunTimes['First sun']] : ['Sunrise', clock(sunrise)]]
       : [['Height', `${num(eleAt(s))} m`], ['Distance', km(ph === 'day1' ? trimM + s : s - L1)]];
+    if (DEPTH) {
+      const d = Math.round(depthAt(ph === 'night' ? L1 : s));
+      stats.push(['Snow', `${d} cm`, `<div style="height:8px;border-radius:4px;margin-top:8px;background:rgba(255,255,255,.22);overflow:hidden"><div style="height:100%;width:${((Math.min(d, scaleMax) / scaleMax) * 100).toFixed(1)}%;background:#eef4fb;border-radius:4px"></div></div>`]);
+    }
     return `<div class="cap" style="font-size:26px;margin-bottom:4px">${head}</div>
       <div style="display:flex;align-items:flex-end;justify-content:space-between;font-variant-numeric:tabular-nums">
         <div class="big" style="font-size:150px">${clock(tAt[i])}</div>
-        <div style="display:grid;gap:16px;width:300px;padding-bottom:16px">${stats.map(([k, v]) => `<div><div class="cap" style="font-size:22px;margin-bottom:6px">${k}</div><div class="big" style="font-size:56px;white-space:nowrap">${v}</div></div>`).join('')}</div>
+        <div style="display:grid;gap:${DEPTH ? 8 : 16}px;width:340px;padding-bottom:18px">${stats.map(([k, v, extra = '']) => `<div><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="cap" style="font-size:22px">${k}</span><b class="big" style="font-size:${DEPTH ? 48 : 56}px;white-space:nowrap">${v}</b></div>${extra}</div>`).join('')}</div>
       </div>
       ${profile(i)}`;
   };
@@ -473,10 +552,10 @@ export async function run({ outDir }) {
   const snowWhen = snow ? `seen from space ${dayText(Date.parse(`${snow.date}T12:00:00Z`))}` : null;
   const dayRow = (n, d) => row(`Day ${n}`, `${km(d.stats.distanceM)}, ${num(d.stats.ascentM)} m up`);
   const end = `<div class="cap" style="font-size:26px;margin-bottom:10px">Two days, one night</div>
-      ${dayRow(1, d1)}${dayRow(2, d2)}${row('Highest point', `${num(Math.max(d1.stats.highestM, d2.stats.highestM))} m`)}${row(`Night at ${hut.name}`, `${num(hutEle)} m`)}
-      ${snowLine ? `<div class="dim" style="font-size:28px;margin-top:16px">${snowLine}, ${snowWhen}</div>` : ''}
+      ${dayRow(1, d1)}${dayRow(2, d2)}${row('Highest point', `${num(Math.max(d1.stats.highestM, d2.stats.highestM))} m`)}${row(`Night at ${hut.name}`, `${num(hutEle)} m`)}${DEPTH && maxD >= 1 ? row('Deepest snow, estimated', `~${maxD} cm`) : ''}
+      ${snowLine && !DEPTH ? `<div class="dim" style="font-size:28px;margin-top:16px">${snowLine}, ${snowWhen}</div>` : ''}
       <div style="margin-top:34px">${brand(1.25)}</div><div class="dim" style="font-size:30px;margin-top:20px">Put your own GPX on the snow</div>`;
-  const ovCredit = credit(', snow Copernicus Sentinel-2. Shade for a clear sky, without trees');
+  const ovCredit = credit(`, snow ${DEPTH ? 'from stations and ' : ''}Copernicus Sentinel-2. Shade for a clear sky, without trees`);
 
   const tmp = path.join(outDir, '.reel');
   await rm(tmp, { recursive: true, force: true });
@@ -517,6 +596,6 @@ export async function run({ outDir }) {
   await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({
     site: SITE, title, kind, dates: [d1Day, d2Day], hut: { name: hut.name, ele: hutEle, kind: hutKind },
     day1: { ...d1.stats, start: clock(d1.raw[0][3]), arrive: clock(tArrive) }, day2: { ...d2.stats, leave: clock(tLeave), end: clock(d2.raw.at(-1)[3]) },
-    sunset: clock(sunset), sunrise: clock(sunrise), trimM: Math.round(trimM), seconds: SECONDS, snow: snow && { ...snow, points: undefined },
+    sunset: clock(sunset), sunrise: clock(sunrise), hutSun: hutSunTimes, ...(DEPTH ? { maxDepthCm: maxD } : {}), trimM: Math.round(trimM), seconds: SECONDS, snow: snow && { ...snow, points: undefined, depths: undefined },
   }, null, 1)}\n`);
 }

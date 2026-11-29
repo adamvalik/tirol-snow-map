@@ -244,8 +244,10 @@ The overnight reel is a Tour reel over two days with a night at a bivouac: the t
 - **The night**: the evening light and the first light get most of the night's frames. The dark hours, while every summit is without the sun and the shade does not change, pass in about a second under the app's night overlay.
 - **The hut** is the app's bivouac nearest the end of day 1 (within 500 m), and the only one on the map: its icon and name, drawn above the night overlay so it stays lit. The 3D cabin is a few pixels at the reel's zoom, so the icon is used. `--hut-kind` overrides how the app draws it, for a hut OpenStreetMap does not tag as wood.
 - **The shade goes above the snow**: the app draws it under the snow cells, which are 95 % white, so on snow it would hardly show. The reel moves it above them in its own page; the app is not changed.
-- **At the bottom**: the day ("Day 1, Sat 28 Nov", then "Night at Biwak Mintl, 2,144 m", then "Day 2"), the clock, the height and the distance of that day (at night the sunset and the sunrise over a flat horizon), and one profile over both days: day 1, a band for the night in the colours of the sky at the times shown, with the hut on it, and day 2. The profile is coloured by what the satellite saw along the way, as in the track reel.
-- **At the end**: each day's distance and climb, the highest point, the hut's height and the share of the way on snow.
+- **At the bottom**: the day ("Day 1, Sat 28 Nov", then "Night at Biwak Mintl, 2,144 m", then "Day 2"), the big clock, and next to it a label and a number a row: the height and the distance of that day, and at night the hut's last sun and first sun. Under them one profile over both days: day 1, a band for the night in the colours of the sky at the times shown, with the hut on it, and day 2. The profile is coloured by what the satellite saw along the way, as in the track reel.
+- **Last sun and first sun** are the app's own for the hut, from its skyline, as its Place tab gives them ("Sunrise, sunset and shade here"): the script opens the hut's panel in a page of its own with a tap on the hut, on day 1 and on day 2. Behind the ridges they can be far from sunset and sunrise over a flat horizon (Biwak Mintl: 16:06 and 09:43 against 16:29 and 07:36). If the panel cannot be read, the night shows the flat-horizon times as Sunset and Sunrise.
+- **`--depth`** adds the estimated snow depth as in the track reel: a third row, Snow, with a thin bar that fills to the depth at the dot (at night, at the hut), a white cap on the profile as thick as the snow along the way, and the deepest snow at the end instead of the share of the way on snow.
+- **At the end**: each day's distance and climb, the highest point, the hut's height and the share of the way on snow (with `--depth`, the deepest snow).
 - **Privacy**: as in the track reel, the first 400 m of day 1 and the last 400 m of day 2 are cut, and nothing at the hut. The reel shows the clock, so it reads the times of day, but no heart rate or anything else, and `data.json` keeps no positions. The distance, climb and highest point are those of the whole recordings.
 - **Slow**: every frame waits for the shade as in the sun reel, and the camera moves on, so the finer shade is worked out again for each new place. Render `--quick` first (3 frames a second) and look at `reel-sheet.jpg`: day 1, the evening, the dark, the first light, day 2 and the end. In a cloud session, run the full render in the background.
 
@@ -256,10 +258,11 @@ Options:
 | `--gpx FILE` | Day 1, ending at the bivouac (required) | |
 | `--gpx2 FILE` | Day 2, starting from it (required) | |
 | `--title TEXT` | The title | "<bivouac> Overnighter" |
-| `--kind TEXT` | Hike, Ski tour, Tour | from day 1's `<type>`, else Hike |
+| `--kind TEXT` | Hike, Ski tour, Tour | from day 1's `<type>`, else Hike. A Coros file says `running` for a hike too, so give `--kind Hike` |
 | `--hut-kind KIND` | `wood` or `metal`: how the hut is drawn | as the app draws it |
 | `--trim M` | Metres cut from the start of day 1 and the end of day 2 | 400 |
 | `--seconds S` | Length of the reel, the end included | 20 |
+| `--depth` | Add the estimated snow depth | off |
 | `--date`, `--start`, `--start2` | Only for files without times (planned routes): day 1's date and when each day starts, `HH:MM`; the times on the way come from the usual hiking-time rule (DIN 33466) | today, 08:00 |
 
 ### The sun reel

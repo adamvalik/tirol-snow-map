@@ -86,3 +86,31 @@ export const at = (arr, s, L) => {
 
 /** Hike, Ski tour, Trail run, Bike ride or Tour, from a file's <type>. */
 export const kindOf = (type) => (/ski|backcountry/i.test(type) ? 'Ski tour' : /hik|walk|trek/i.test(type) ? 'Hike' : /run/i.test(type) ? 'Trail run' : /bik|cycl/i.test(type) ? 'Bike ride' : 'Tour');
+
+/**
+ * Runs in the map page (pass it to page.evaluate): the estimated snow depth in cm at the points of
+ * the app's profile of the GPX it has loaded, null outside the grid, or null when the day has no
+ * estimate. The app reads the depth from the day's data picture only for a tap, so it is decoded
+ * here as web/src/snow.ts SnowValues does, on the shared/grid.ts cells. `day` is the day of the
+ * app's snow along the track (null: the latest). Everything comes from the site itself.
+ */
+export async function depthsInPage(day) {
+  const base = new URL('data/', location.href);
+  const json = async (p) => (await fetch(new URL(p, base))).json();
+  const snowPath = day ? (await json('history.json')).days.find((d) => d.date === day)?.snow ?? 'snow.json' : 'snow.json';
+  const file = await json(snowPath);
+  if (!file.depth || !file.files.data) return null;
+  const bitmap = await createImageBitmap(await (await fetch(new URL(file.files.data, base))).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bitmap, 0, 0);
+  const px = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+  const g = file.grid;
+  const my = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  return window.__snowmap.gpx.track().profile.points.map(({ lon, lat }) => {
+    if (lon < g.west || lon >= g.east || lat <= g.south || lat > g.north) return null;
+    const col = Math.min(g.width - 1, Math.floor(((lon - g.west) / (g.east - g.west)) * g.width));
+    const row = Math.min(g.height - 1, Math.floor(((my(g.north) - my(lat)) / (my(g.north) - my(g.south))) * g.height));
+    const i = (row * g.width + col) * 4;
+    return ((px[i] & 3) << 8) + px[i + 1];
+  });
+}

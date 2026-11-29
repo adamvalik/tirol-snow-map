@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { QUICK, SITE, TERRAIN, TZ, arg, brand, credit, dayOnly, fly, frame, mapPage } from '../core.mjs';
-import { RAD, along, at as atAlong, bearing, climb, kindOf, readGpx, resample, smooth } from '../gpx.mjs';
+import { RAD, along, at as atAlong, bearing, climb, depthsInPage, kindOf, readGpx, resample, smooth } from '../gpx.mjs';
 
 export const usage = 'track --gpx FILE [--title TEXT] [--kind TEXT] [--date YYYY-MM-DD] [--trim M] [--seconds S] [--depth]';
 export const needs = ['gpx'];
@@ -110,7 +110,7 @@ export async function run({ outDir }) {
   const shots = await fly({
     hash, size: [1080, 1920], cameras, labels: 'local', textScale: 1.5,
     setup: async () => {
-      snow = await mapPage.evaluate(async ({ line, gpxText, wantDepth }) => {
+      snow = await mapPage.evaluate(async ({ line, gpxText }) => {
         const { map, gpx } = window.__snowmap;
         let along = null;
         try {
@@ -118,35 +118,6 @@ export async function run({ outDir }) {
           for (let k = 0; k < 60 && !(along = gpx.snow()); k++) await new Promise((r) => setTimeout(r, 500));
         } catch (e) {
           console.log('snow along the track:', e.message);
-        }
-        // The depth estimate at the same profile points: the app reads it from the day's data PNG
-        // only for a tap, so it is decoded here as web/src/snow.ts SnowValues does, on the
-        // shared/grid.ts cells. Everything comes from the site itself.
-        let depths = null;
-        if (wantDepth && along) {
-          try {
-            const base = new URL('data/', location.href);
-            const json = async (p) => (await fetch(new URL(p, base))).json();
-            const snowPath = along.day ? (await json('history.json')).days.find((d) => d.date === along.day)?.snow ?? 'snow.json' : 'snow.json';
-            const file = await json(snowPath);
-            if (file.depth && file.files.data) {
-              const bitmap = await createImageBitmap(await (await fetch(new URL(file.files.data, base))).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-              const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true });
-              ctx.drawImage(bitmap, 0, 0);
-              const px = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
-              const g = file.grid;
-              const my = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-              depths = gpx.track().profile.points.map(({ lon, lat }) => {
-                if (lon < g.west || lon >= g.east || lat <= g.south || lat > g.north) return null;
-                const col = Math.min(g.width - 1, Math.floor(((lon - g.west) / (g.east - g.west)) * g.width));
-                const row = Math.min(g.height - 1, Math.floor(((my(g.north) - my(lat)) / (my(g.north) - my(g.south))) * g.height));
-                const i = (row * g.width + col) * 4;
-                return ((px[i] & 3) << 8) + px[i + 1];
-              });
-            }
-          } catch (e) {
-            console.log('depth along the track:', e.message);
-          }
         }
         // The app's own drawing of the track is replaced by one that grows with the flight.
         for (const id of ['gpx-casing', 'gpx-line', 'gpx-ends', 'gpx-hit', 'gpx-label']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
@@ -171,8 +142,10 @@ export async function run({ outDir }) {
             feature('head', { type: 'Point', coordinates: head }),
           ] });
         };
-        return along && { date: along.date, sensor: along.sensor, day: along.day, route: along.route, points: along.points, depths };
-      }, { line: P.map((p) => [p[0], p[1]]), gpxText, wantDepth: DEPTH });
+        return along && { date: along.date, sensor: along.sensor, day: along.day, route: along.route, points: along.points };
+      }, { line: P.map((p) => [p[0], p[1]]), gpxText });
+      // The depth estimate at the same profile points.
+      if (DEPTH && snow) snow.depths = await mapPage.evaluate(depthsInPage, snow.day).catch((e) => console.log('depth along the track:', e.message) ?? null);
       console.log('snow along the track:', JSON.stringify({ ...snow, points: snow?.points.length, depths: snow?.depths && Math.max(...snow.depths.filter((d) => d !== null)) }));
       if (DEPTH && !snow?.depths) throw new Error('No snow depth estimate for this day');
     },
