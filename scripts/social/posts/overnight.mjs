@@ -9,8 +9,9 @@
 //   --hut-kind KIND    wood or metal: how the hut is drawn, default as the app draws it
 //   --trim M           metres cut from the start of day 1 and the end of day 2, default 400
 //   --seconds S        length of the reel, default 20
-//   --depth            add the estimated snow depth, as in the track reel: a third number with a
-//                      bar, and a snow cap on the profile as deep as the snow along the way
+//   --depth            a snow cap on the profile as deep as the estimated snow along the way, as
+//                      in the track reel, but no number: wind moves the snow, so the depth on
+//                      the way can be far from the estimate
 // Files without times (planned routes) get them from the usual hiking-time rule:
 //   --date YYYY-MM-DD  day 1, default today (day 2 is the day after)
 //   --start HH:MM      when day 1 starts, default 08:00; --start2 the same for day 2
@@ -418,8 +419,8 @@ export async function run({ outDir }) {
   console.log(`${count} frames in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 
   // The overlay. On top the title; at the bottom the day, the clock, the height and the distance
-  // (at night when the sun left the hut and came back) and with --depth the snow at the dot, and
-  // one profile over both days with the night between.
+  // (at night when the sun left the hut and came back), and one profile over both days with the
+  // night between.
   const d1Day = localDay(P1[0][3]);
   const d2Day = localDay(P2.at(-1)[3]);
   const kind = arg('kind', d1.type ? kindOf(d1.type) : 'Hike');
@@ -465,8 +466,9 @@ export async function run({ outDir }) {
   });
   const unseenShare = states.length ? states.filter((x) => x === 'unseen').length / states.length : 0;
   // With --depth: the depth estimate at the app's profile points (250 m cells, evenly spaced over
-  // both days), a little smoothed so the bar moves rather than jumps; the scale reaches a round
-  // number above the deepest. The ground is then one tone, with the snow as a cap on it.
+  // both days), a little smoothed, as a cap on the profile; the scale reaches a round number above
+  // the deepest. The ground is then one tone. No number is shown: wind drifts the snow, so on the
+  // way it can be much deeper or shallower than the estimate.
   const rawD = snow?.depths ?? [];
   const dSm = rawD.map((_, i) => {
     let [sum, n] = [0, 0];
@@ -475,7 +477,6 @@ export async function run({ outDir }) {
   });
   const maxD = Math.max(0, ...rawD.filter((d) => d !== null));
   const scaleMax = [20, 30, 40, 50, 60, 80, 100, 150, 200, 300].find((v) => v >= maxD * 1.15) ?? Math.ceil(maxD / 100) * 100;
-  const depthAt = (s) => (dSm.length ? at(dSm, s, L) : 0);
   const capPath = (from, to) => {
     const pts = dSm.map((d, k) => [(k / (dSm.length - 1)) * L, d]).filter(([s]) => s >= from && s <= to);
     if (pts.length < 2) return '';
@@ -520,7 +521,7 @@ export async function run({ outDir }) {
       ${hutIcon ? `<image href="${hutIcon}" x="${(W1 + WN / 2 - iw / 2).toFixed(1)}" y="${(yHut - iw * 0.875 - 4).toFixed(1)}" width="${iw}" height="${(iw * 0.875).toFixed(1)}"/>` : ''}
       <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="#7048e8" stroke="#fff" stroke-width="4"/></svg>
       ${runs.length ? `<div class="dim" style="display:flex;gap:30px;font-size:23px;margin-top:14px;align-items:center">
-        ${DEPTH ? `<span>${swatch('#eef4fb')}snow depth, up to ${maxD} cm (estimate)</span>`
+        ${DEPTH ? `<span>${swatch('#eef4fb')}snow depth (estimate)</span>`
           : `<span>${swatch(FILL.snow)}snow${lowest ? `, from ${lowest} m` : ''}</span><span>${swatch(FILL.bare)}bare</span>`}
         ${unseenShare >= 0.02 ? `<span><svg width="26" height="14" style="vertical-align:-1px;margin-right:9px"><defs><pattern id="h2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(120,132,144,.55)"/><rect width="3" height="8" fill="rgba(255,255,255,.55)"/></pattern></defs><rect width="26" height="14" rx="3" fill="url(#h2)"/></svg>not seen (cloud)</span>` : ''}
       </div>` : ''}`;
@@ -530,18 +531,14 @@ export async function run({ outDir }) {
     const s = sAt[i];
     const head = ph === 'night' ? `Night at ${hut.name}, ${num(hutEle)} m` : `Day ${ph === 'day1' ? 1 : 2}, ${dayText(tAt[i])}`;
     // Next to the clock, a label and a number a row: the height and the distance of the day, at
-    // night when the sun left the hut and came back, and with --depth the snow with its bar.
+    // night when the sun left the hut and came back.
     const stats = ph === 'night'
       ? [hutSunTimes['Last sun'] ? ['Last sun', hutSunTimes['Last sun']] : ['Sunset', clock(sunset)], hutSunTimes['First sun'] ? ['First sun', hutSunTimes['First sun']] : ['Sunrise', clock(sunrise)]]
       : [['Height', `${num(eleAt(s))} m`], ['Distance', km(ph === 'day1' ? trimM + s : s - L1)]];
-    if (DEPTH) {
-      const d = Math.round(depthAt(ph === 'night' ? L1 : s));
-      stats.push(['Snow', `${d} cm`, `<div style="height:8px;border-radius:4px;margin-top:8px;background:rgba(255,255,255,.22);overflow:hidden"><div style="height:100%;width:${((Math.min(d, scaleMax) / scaleMax) * 100).toFixed(1)}%;background:#eef4fb;border-radius:4px"></div></div>`]);
-    }
     return `<div class="cap" style="font-size:26px;margin-bottom:4px">${head}</div>
       <div style="display:flex;align-items:flex-end;justify-content:space-between;font-variant-numeric:tabular-nums">
         <div class="big" style="font-size:150px">${clock(tAt[i])}</div>
-        <div style="display:grid;gap:${DEPTH ? 8 : 16}px;width:340px;padding-bottom:18px">${stats.map(([k, v, extra = '']) => `<div><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="cap" style="font-size:22px">${k}</span><b class="big" style="font-size:${DEPTH ? 48 : 56}px;white-space:nowrap">${v}</b></div>${extra}</div>`).join('')}</div>
+        <div style="display:grid;gap:16px;width:340px;padding-bottom:18px">${stats.map(([k, v]) => `<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="cap" style="font-size:22px">${k}</span><b class="big" style="font-size:56px;white-space:nowrap">${v}</b></div>`).join('')}</div>
       </div>
       ${profile(i)}`;
   };
@@ -553,8 +550,8 @@ export async function run({ outDir }) {
   const snowWhen = snow ? `seen from space ${dayText(Date.parse(`${snow.date}T12:00:00Z`))}` : null;
   const dayRow = (n, d) => row(`Day ${n}`, `${km(d.stats.distanceM)}, ${num(d.stats.ascentM)} m up`);
   const end = `<div class="cap" style="font-size:26px;margin-bottom:10px">Two days, one night</div>
-      ${dayRow(1, d1)}${dayRow(2, d2)}${row('Highest point', `${num(Math.max(d1.stats.highestM, d2.stats.highestM))} m`)}${row(`Night at ${hut.name}`, `${num(hutEle)} m`)}${DEPTH && maxD >= 1 ? row('Deepest snow, estimated', `~${maxD} cm`) : ''}
-      ${snowLine && !DEPTH ? `<div class="dim" style="font-size:28px;margin-top:16px">${snowLine}, ${snowWhen}</div>` : ''}
+      ${dayRow(1, d1)}${dayRow(2, d2)}${row('Highest point', `${num(Math.max(d1.stats.highestM, d2.stats.highestM))} m`)}${row(`Night at ${hut.name}`, `${num(hutEle)} m`)}
+      ${snowLine ? `<div class="dim" style="font-size:28px;margin-top:16px">${snowLine}, ${snowWhen}</div>` : ''}
       <div style="margin-top:34px">${brand(1.25)}</div><div class="dim" style="font-size:30px;margin-top:20px">Put your own GPX on the snow</div>`;
   const ovCredit = credit(`, snow ${DEPTH ? 'from stations and ' : ''}Copernicus Sentinel-2. Shade for a clear sky, without trees`);
 
@@ -597,6 +594,6 @@ export async function run({ outDir }) {
   await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({
     site: SITE, title, kind, dates: [d1Day, d2Day], hut: { name: hut.name, ele: hutEle, kind: hutKind },
     day1: { ...d1.stats, start: clock(d1.raw[0][3]), arrive: clock(tArrive) }, day2: { ...d2.stats, leave: clock(tLeave), end: clock(d2.raw.at(-1)[3]) },
-    sunset: clock(sunset), sunrise: clock(sunrise), hutSun: hutSunTimes, ...(DEPTH ? { maxDepthCm: maxD } : {}), trimM: Math.round(trimM), seconds: SECONDS, snow: snow && { ...snow, points: undefined, depths: undefined },
+    sunset: clock(sunset), sunrise: clock(sunrise), hutSun: hutSunTimes, trimM: Math.round(trimM), seconds: SECONDS, snow: snow && { ...snow, points: undefined, depths: undefined },
   }, null, 1)}\n`);
 }
