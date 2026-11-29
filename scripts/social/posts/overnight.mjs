@@ -506,7 +506,8 @@ export async function run({ outDir }) {
         <linearGradient id="night" x1="0" x2="1" y1="0" y2="0">${bandStops}</linearGradient>
         <pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="rgba(120,132,144,.55)"/><rect width="4" height="12" fill="rgba(255,255,255,.55)"/></pattern></defs>
       <g clip-path="url(#area)">
-        ${runs.length ? runs.map((r) => `<rect x="${r.x0.toFixed(1)}" y="0" width="${(r.x1 - r.x0 + 0.6).toFixed(1)}" height="${PH}" fill="${FILL[r.st] ?? FILL.null}"/>`).join('') : `<rect width="${PW}" height="${PH}" fill="${FILL.null}"/>`}
+        ${DEPTH || !runs.length ? `<rect width="${PW}" height="${PH}" fill="${FILL.null}"/>` : ''}
+        ${runs.filter((r) => !DEPTH || r.st === 'unseen').map((r) => `<rect x="${r.x0.toFixed(1)}" y="0" width="${(r.x1 - r.x0 + 0.6).toFixed(1)}" height="${PH}" fill="${FILL[r.st] ?? FILL.null}"/>`).join('')}
         <rect x="${x.toFixed(1)}" y="0" width="${(PW - x).toFixed(1)}" height="${PH}" fill="rgba(12,22,34,.6)"/>
       </g>
       ${caps ? `<defs><clipPath id="done"><rect x="0" y="-${CAP}" width="${x.toFixed(1)}" height="${PH + CAP}"/></clipPath><clipPath id="ahead"><rect x="${x.toFixed(1)}" y="-${CAP}" width="${(PW - x).toFixed(1)}" height="${PH + CAP}"/></clipPath></defs>
