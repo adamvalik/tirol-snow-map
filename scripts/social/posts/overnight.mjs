@@ -121,7 +121,8 @@ async function hutSunFromApp(hut, ms) {
       if (!text.includes(label) || !(text.includes('First sun') || text.includes('None on this day'))) return null;
       return { ...Object.fromEntries([...row.querySelectorAll('dl.facts > div')].map((d) => [d.querySelector('dt').textContent, d.querySelector('dd').textContent])), text };
     }, label, { timeout: 120_000 });
-    return facts.jsonValue();
+    // Awaited here, before the page closes below.
+    return await facts.jsonValue();
   } finally {
     await page.context().close();
   }
