@@ -171,6 +171,7 @@ What to check before posting:
 npm ci
 node scripts/social.mjs storm     # forecast reel (9:16 MP4), cover (4:5) and story (9:16)
 node scripts/social.mjs intro     # the carousel that says what the map shows
+node scripts/social.mjs sources   # the carousel that says where the data comes from, one source a slide
 node scripts/social.mjs island    # South Tyrol with the snow the satellite saw last
 node scripts/social.mjs fallen    # after a storm: the stations with the most new snow in 72 h
 node scripts/social.mjs weekend   # Friday: snow on the ground by height, new snow to Sunday (reel and story)
@@ -185,6 +186,7 @@ node scripts/social.mjs sun --mode year --place gardena        # true noon from 
 | --- | --- | --- | --- |
 | `storm` | `reel-9x16.mp4`, `cover-4x5.jpg`, `story-9x16.jpg` | `forecast.json` | a few minutes |
 | `intro` | `1-cover.jpg` to `6-open.jpg` | the current layers | a minute |
+| `sources` | `1-cover.jpg` to `7-ours.jpg` | `satellite.json`, `stations.json`, `forecast.json` | a minute |
 | `island` | `island-4x5.jpg` | the last satellite day | a minute |
 | `fallen` | `fallen-4x5.jpg`, `story-9x16.jpg` | `stations.json` | a minute |
 | `weekend` | `reel-9x16.mp4`, `story-9x16.jpg` | `stations.json`, `forecast.json` | about 12 minutes |
