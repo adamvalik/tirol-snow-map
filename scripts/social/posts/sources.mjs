@@ -115,11 +115,11 @@ export async function run({ outDir }) {
   }
 
   // 7. What the app adds, the thanks and the address, on the cover photo.
-  await frame(path.join(outDir, '7-ours.jpg'), [1080, 1350], `${img(photo)}
+  await frame(path.join(outDir, '7-together.jpg'), [1080, 1350], `${img(photo)}
     <div class="abs" style="inset:0;background:rgba(12,22,34,.78)"></div>
     <div class="abs" style="left:80px;right:80px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:34px">
-      <div class="title white" style="font-size:76px">Our part:<br>putting it together</div>
-      <div class="dim" style="font-size:34px;line-height:1.35">Three times a day. The snow depth between the stations is our own estimate, not an official product.</div>
+      <div class="title white" style="font-size:76px">Put together,<br>three times a day</div>
+      <div class="dim" style="font-size:34px;line-height:1.35">Cima Map joins the five into one map. The snow depth between the stations is the map's own estimate, not an official product.</div>
       <div class="dim" style="font-size:34px;line-height:1.35">Thank you to everyone who keeps this data open.</div>
       <div>${brand(1.5)}</div>
     </div>

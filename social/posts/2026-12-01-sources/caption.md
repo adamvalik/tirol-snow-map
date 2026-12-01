@@ -2,14 +2,14 @@
 
 A one-off post (`docs/social.md`, One-off posts: Facts), pinned: people often ask where the data comes from.
 
-- **Format**: carousel, 4:5, 7 slides (`1-cover.jpg` to `7-ours.jpg`, in that order)
+- **Format**: carousel, 4:5, 7 slides (`1-cover.jpg` to `7-together.jpg`, in that order)
 - **Post**: Tue 1 Dec 2026
-- **Made with**: `node scripts/social.mjs sources --out social/posts/2026-12-01-sources`, Mon 30 Nov, evening: the satellite's last clear day Sat 28 Nov, 450 stations in the data (shown as about 450), no new snow in the forecast of 30 Nov, 14:35 (the forecast slide says so).
+- **Made with**: `node scripts/social.mjs sources --out social/posts/2026-12-01-sources`, last rendered Tue 1 Dec, morning: the satellite's last clear day Sat 28 Nov, 450 stations in the data (shown as about 450), no new snow in the forecast of 1 Dec, 08:56 (the forecast slide says so).
 
 ## Caption
 
 ```
-Where does the map's data come from? You ask us often, so here it is: five open sources, one map.
+Where does the map's data come from? A question that comes up often, so here it is: five open sources, one map.
 
 1. Copernicus Sentinel-2: the EU's satellites, for the snow seen from space and the true-colour photo.
 2. About 450 weather stations of the Province of Bolzano and the Euregio avalanche services (avalanche.report): snow depth, new snow, wind and temperature.
@@ -17,7 +17,7 @@ Where does the map's data come from? You ask us often, so here it is: five open 
 4. Mapterhorn: the 3D terrain, in South Tyrol from the Province's own 2.5 m elevation model.
 5. OpenStreetMap: lifts, slopes, via ferratas, paths, bivouacs and names, mapped by volunteers.
 
-Our part is putting them together three times a day. The snow depth between the stations is our own estimate, not an official product. Thank you to everyone who keeps this data open.
+Cima Map puts them together three times a day. The snow depth between the stations is the map's own estimate, not an official product. Thank you to everyone who keeps this data open.
 
 Not for avalanche decisions: check avalanche.report before you go.
 
@@ -56,7 +56,7 @@ OpenStreetMap, lifts, slopes and names: the lifts and slopes of Gröden and the 
 ```
 
 ```
-Our part, putting it together three times a day. The snow depth between the stations is our own estimate, not an official product. Thank you to everyone who keeps this data open. Cima Map, cimamap.com.
+Put together, three times a day: Cima Map joins the five into one map. The snow depth between the stations is the map's own estimate, not an official product. Thank you to everyone who keeps this data open. Cima Map, cimamap.com.
 ```
 
 ## Settings

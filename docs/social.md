@@ -113,6 +113,7 @@ From Instagram's own statements (Adam Mosseri) and the larger studies of 2026. T
 - At most one emoji, three to five hashtags.
 - An en dash (–), never an em dash. No middle dots.
 - Ask for a send only when the post is useful to send ("Send it to the one you tour with").
+- No "I", "my", "we" or "our" on the pictures or in the captions: the map and the data speak ("Cima Map puts them together", "the map's own estimate").
 
 ## The rules
 
@@ -186,7 +187,7 @@ node scripts/social.mjs sun --mode year --place gardena        # true noon from 
 | --- | --- | --- | --- |
 | `storm` | `reel-9x16.mp4`, `cover-4x5.jpg`, `story-9x16.jpg` | `forecast.json` | a few minutes |
 | `intro` | `1-cover.jpg` to `6-open.jpg` | the current layers | a minute |
-| `sources` | `1-cover.jpg` to `7-ours.jpg` | `satellite.json`, `stations.json`, `forecast.json` | a minute |
+| `sources` | `1-cover.jpg` to `7-together.jpg` | `satellite.json`, `stations.json`, `forecast.json` | a minute |
 | `island` | `island-4x5.jpg` | the last satellite day | a minute |
 | `fallen` | `fallen-4x5.jpg`, `story-9x16.jpg` | `stations.json` | a minute |
 | `weekend` | `reel-9x16.mp4`, `story-9x16.jpg` | `stations.json`, `forecast.json` | about 12 minutes |
