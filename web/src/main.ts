@@ -27,6 +27,7 @@ import type { App } from './layers/types.ts';
 import { createMap, DEFAULT_VIEW } from './map.ts';
 import { onNearLoaded } from './nearFirst.ts';
 import type { CaptureRequest } from './picture/capture.ts';
+import type { PictureSpec } from './picture/render.ts';
 import { parseHash } from './viewState.ts';
 
 // Tells the inline script in index.html that the app's code runs (it shows the start screen otherwise).
@@ -130,8 +131,11 @@ function start() {
     __snowmap: {
       map,
       gpx: { load: loadGpxText, loadFile: loadGpxFile, remove: removeGpx, fly: flyToGpx, track: gpxTrack, snow: gpxSnow },
-      // The share picture's capture, loaded on first use (picture/capture.ts).
-      picture: { capture: async (req: CaptureRequest) => (await import('./picture/capture.ts')).capturePicture(map, req) },
+      // The share picture, loaded on first use (picture/).
+      picture: {
+        capture: async (req: CaptureRequest) => (await import('./picture/capture.ts')).capturePicture(map, req),
+        render: async (spec: PictureSpec) => (await import('./picture/render.ts')).renderPicture(map, spec),
+      },
     },
   });
 

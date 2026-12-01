@@ -1,0 +1,73 @@
+// Makes a share picture: lays out the frame for the format and its texts, captures the map into the
+// frame's free box, and paints the frame over it. The sheet calls it after every change.
+
+import type * as maplibregl from 'maplibre-gl';
+import type { PointSnow } from '../snow.ts';
+import { capturePicture, type CaptureResult } from './capture.ts';
+import { canvasMeasure, framedCanvas, loadFrameAssets, type Pin, qrModules } from './frame.ts';
+import { FORMATS, type PictureContent, type PictureFormat, type PictureLayout, pictureLayout } from './layout.ts';
+import { heroLegend, profileKey, profileShape } from './parts.ts';
+import type { HeroKind } from './texts.ts';
+
+export interface PictureSpec {
+  format: PictureFormat;
+  content: PictureContent;
+  /** The track to fit, null for a view picture. */
+  track: number[][][] | null;
+  /** Draw the track as these lines, without its end dots ("hide start and end"). */
+  drawTrack?: number[][][] | null;
+  /** Keep the camera the person set with "Adjust view". */
+  keepCamera?: boolean;
+  /** The profile's points with the snow along them (`gpxSnow()` for the profile's points). */
+  profile?: { points: readonly { distM: number; ele: number | null }[]; states: readonly PointSnow[]; ages: readonly (number | null)[] } | null;
+  /** The layer whose legend a view picture shows. */
+  legend?: HeroKind | null;
+  /** Places to pin: the highest point with its height, the selected point with a null label. */
+  pins?: { lngLat: [number, number]; label: string | null }[];
+  /** The picture link, for the QR code when `content.qr` is on. */
+  link?: string | null;
+  signal?: AbortSignal;
+  limitMs?: number;
+}
+
+export interface Picture {
+  canvas: HTMLCanvasElement;
+  layout: PictureLayout;
+  capture: CaptureResult;
+}
+
+export async function renderPicture(map: maplibregl.Map, spec: PictureSpec): Promise<Picture> {
+  const { icon } = await loadFrameAssets();
+  const layout = pictureLayout(spec.format, spec.content, canvasMeasure());
+  const { w, h } = FORMATS[spec.format];
+  const pins = spec.pins ?? [];
+  const [capture, qr] = await Promise.all([
+    capturePicture(map, {
+      w,
+      h,
+      free: layout.free,
+      track: spec.track,
+      drawTrack: spec.drawTrack,
+      keepCamera: spec.keepCamera,
+      points: pins.map((p) => p.lngLat),
+      signal: spec.signal,
+      limitMs: spec.limitMs,
+    }),
+    spec.content.qr && spec.link ? qrModules(spec.link) : Promise.resolve(null),
+  ]);
+  const placed: Pin[] = pins.flatMap((p, i) => {
+    const at = capture.points[i];
+    return at ? [{ ...at, label: p.label }] : [];
+  });
+  const profile = spec.profile && layout.profile ? profileShape(spec.profile.points, spec.profile.states, spec.profile.ages, layout.profile) : null;
+  const canvas = framedCanvas(layout, {
+    map: capture.canvas,
+    icon,
+    profile,
+    profileKey: spec.profile ? profileKey(spec.profile.states, spec.profile.ages) : [],
+    legend: spec.legend ? heroLegend(spec.legend) : null,
+    pins: placed,
+    qr,
+  });
+  return { canvas, layout, capture };
+}
