@@ -7,6 +7,7 @@ import {
   bestInGroup,
   cameraGroups,
   type CameraResult,
+  fitError,
   fitStep,
   HIDDEN_MAX,
   hiddenShare,
@@ -67,6 +68,17 @@ describe('the terrain-aware fit', () => {
     expect(step!.dy).toBe(-115);
     // Twice as large is one zoom level; damped by 0.9.
     expect(step!.zoom).toBeCloseTo(11.9);
+  });
+
+  it('scores how far a round is from filling the box, so the best round can be kept', () => {
+    const filled = placement(at(70, 470, 200, 330), box);
+    expect(fitError(filled, box, 12, 13)).toBeCloseTo(0, 5);
+    // Half the size, centred: one zoom level off.
+    expect(fitError(placement(at(170, 370, 215, 315), box), box, 12, 13)).toBeCloseTo(1, 5);
+    // The same at the zoom limit is as good as it gets.
+    expect(fitError(placement(at(170, 370, 215, 315), box), box, 13, 13)).toBeCloseTo(0, 5);
+    // A quarter of the box's width off to the left.
+    expect(fitError(placement(at(-30, 370, 200, 330), box), box, 12, 13)).toBeCloseTo(0.25, 5);
   });
 
   it('stops when the track fills the box, or is centred at the limit', () => {
