@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Box, FORMATS, type Measure, type PictureContent, type PictureFormat, type PictureLayout, pictureLayout, STORY_COVERED, type TextBox, wrap } from '../src/picture/layout.ts';
 import { heroLegend, profileKey, profileShape } from '../src/picture/parts.ts';
+import { coverShare, median, snowClassLabel, topSnowClass, viewTitle } from '../src/picture/view.ts';
 import type { PointSnow } from '../src/snow.ts';
 import {
   activityName,
@@ -108,12 +109,13 @@ describe('view texts', () => {
   });
 
   it('writes the hero number, and none when there is no snow', () => {
-    expect(heroNumber('forecast', 96.4)).toEqual({ value: '96 cm', label: 'new snow, highest in view' });
+    expect(heroNumber('forecast', '50–100 cm')).toEqual({ value: '50–100 cm', label: 'new snow, most in view' });
     expect(heroNumber('depth', 142, true)).toEqual({ value: '142 cm', label: 'estimated snow depth here' });
     expect(heroNumber('cover', 0.384)).toEqual({ value: '38%', label: 'of the view under snow' });
     expect(heroNumber('cover', 0)).toBeNull();
     expect(heroNumber('stations', 0.2)).toBeNull();
     expect(heroNumber('forecast', null)).toBeNull();
+    expect(heroNumber('stations', 87)).toEqual({ value: '87 cm', label: 'deepest at a station in view' });
   });
 
   it('says what the view shows and when, in local time', () => {
@@ -285,5 +287,36 @@ describe('the drawn parts', () => {
     expect(forecast.kind === 'ramp' && forecast.colors).toHaveLength(6);
     expect(heroLegend('depth')).toMatchObject({ title: 'Estimated snow depth, cm' });
     expect(heroLegend('cover')).toMatchObject({ kind: 'keys', title: 'Snow seen from space' });
+  });
+});
+
+describe('view numbers and title', () => {
+  it('shares the cells seen clear that lie under snow', () => {
+    expect(coverShare(['snow', 'snow', 'bare', 'unseen', null])).toBeCloseTo(2 / 3);
+    expect(coverShare(['unseen', null])).toBeNull();
+  });
+
+  it('takes the median', () => {
+    expect(median([5, 1, 3])).toBe(3);
+    expect(median([4, 1, 3, 2])).toBe(2.5);
+    expect(median([])).toBeNull();
+  });
+
+  it('finds the deepest snow class in a forecast frame by its colour', () => {
+    const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    const cells = [[0, 0, 0, 0], [...rgb('#6fb1ea'), 215], [...rgb('#1f5cb4'), 215], [...rgb('#a9d4f5'), 215]];
+    expect(topSnowClass(cells)).toBe(4);
+    expect(snowClassLabel(4)).toBe('50–100 cm');
+    expect(topSnowClass([[0, 0, 0, 0]])).toBeNull();
+  });
+
+  it('names a view after the summit nearest its middle', () => {
+    const summits = [
+      { name: 'Ortler / Ortles', lon: 10.54493, lat: 46.5091 },
+      { name: 'Monte Cevedale', lon: 10.61659, lat: 46.44365 },
+    ];
+    expect(viewTitle(summits, [10.6, 46.45], 10_000, 12)).toBe('Monte Cevedale');
+    expect(viewTitle(summits, [11.35, 46.5], 10_000, 12)).toBe('South Tyrol');
+    expect(viewTitle(summits, [10.6, 46.45], 10_000, 8.5)).toBe('South Tyrol');
   });
 });

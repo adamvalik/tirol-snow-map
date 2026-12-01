@@ -112,20 +112,19 @@ export interface PictureNumber {
 }
 
 /**
- * The hero number of a view picture. `value` is in cm for forecast, depth and stations, a share
- * (0–1) for cover; `here` says a depth is at the selected point rather than the median in view.
- * Null when there is nothing worth showing (no snow in view).
+ * The hero number of a view picture. `value` is the most new snow in view as a snow class label
+ * ("50–100 cm": the forecast pictures hold classes) for forecast, cm for depth and stations, a
+ * share (0–1) for cover; `here` says a depth is at the selected point rather than the median in
+ * view. Null when there is nothing worth showing (no snow in view).
  */
-export function heroNumber(kind: HeroKind, value: number | null, here = false): PictureNumber | null {
-  if (value === null || !Number.isFinite(value)) return null;
+export function heroNumber(kind: HeroKind, value: number | string | null, here = false): PictureNumber | null {
+  if (value === null) return null;
+  if (kind === 'forecast') return typeof value === 'string' ? { value, label: 'new snow, most in view' } : null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   if (kind === 'cover') return value > 0 ? { value: pct(value), label: 'of the view under snow' } : null;
   const cm = Math.round(value);
   if (cm < 1) return null;
-  const label = {
-    forecast: 'new snow, highest in view',
-    depth: here ? 'estimated snow depth here' : 'estimated snow depth, middle of the view',
-    stations: 'deepest at a station in view',
-  }[kind];
+  const label = here ? 'estimated snow depth here' : kind === 'depth' ? 'estimated snow depth, middle of the view' : 'deepest at a station in view';
   return { value: `${cm.toLocaleString('en-GB')} cm`, label };
 }
 
