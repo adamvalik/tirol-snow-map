@@ -1628,6 +1628,11 @@ details[open] > .act .caret {
   font-weight: 600;
 }
 
+.profile-keys {
+  display: inline-flex;
+  gap: 10px;
+}
+
 .profile-key {
   display: inline-flex;
   align-items: center;
@@ -1639,6 +1644,11 @@ details[open] > .act .caret {
   height: 4px;
   border-radius: 2px;
   background: #3182bd;
+}
+
+/* Same opacity as EARLIER_PASS_OPACITY in app/track.ts. */
+.profile-key.earlier i {
+  opacity: 0.55;
 }
 
 .profile svg {

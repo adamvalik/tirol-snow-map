@@ -5,7 +5,7 @@ import { GRADE_CLASSES, gradeColor, gradeLabel, gradeText, highestPoint, letterG
 import { snowColor, SNOW_CLASSES, NO_SNOW_SENSOR_COLOR } from '../src/colors.ts';
 import { forecastUrl } from '../src/forecast.ts';
 import { compass, fmtChange, formatAge, formatTimeShort, weatherText } from '../src/format.ts';
-import { routeSnow, routeSnowPoints } from '../src/snow.ts';
+import { type PointSnow, routeSnow, routeSnowPoints, snowPasses, snowSeenText } from '../src/snow.ts';
 import { parseHash, toHash, type ViewState } from '../src/viewState.ts';
 import { aerialLifts, fullProps, highestPoint as winterTop, inView, LIFT_COLOR, liftEnds, lineWidth, slopeColor, UNKNOWN_SLOPE_COLOR, winterColor, winterHtml, winterSub, winterTitle, type WinterFeature } from '../src/winter.ts';
 
@@ -212,6 +212,58 @@ describe('via ferratas', () => {
     expect(routeSnowPoints(values, points)).toEqual({
       route: { snow: 0.4, unseen: 0.2, lowestSnowM: 2050, maxDepthCm: 30 },
       points: ['bare', 'bare', 'snow', 'snow', 'unseen', null],
+      ages: [0, 0, 1, 1, null, null],
+    });
+  });
+
+  describe('dates the snow along a route by the passes that saw it', () => {
+    const pct = (x: number) => `${Math.round(x * 100)} %`;
+    // Ten points in the grid; ages are days before 21 Nov.
+    const along = (ages: (number | null)[]) => ({ points: ages.map((a) => (a === null ? 'unseen' : 'snow') as PointSnow), ages });
+    const text = (ages: (number | null)[], date = '2026-11-21') => snowSeenText(along(ages), date, 'track', pct);
+
+    it('gives one date when one pass saw every seen point', () => {
+      expect(text([0, 0, 0, 0, 0, 0, 0, 0, 0, null])).toEqual({ range: '21 Nov', passes: null });
+      // One pass, but not the newest of the picture: the line says so.
+      expect(text([3, 3, 3, null, null, null, null, null, null, null])).toEqual({
+        range: '18 Nov',
+        passes: 'Not seen on 21 Nov, the newest pass; 30 % seen 3 days before.',
+      });
+    });
+
+    it('gives the range, and no pass line when earlier passes saw a tenth or less', () => {
+      expect(text([0, 0, 0, 0, 0, 0, 0, 0, 0, 8])).toEqual({ range: '13–21 Nov', passes: null });
+    });
+
+    it('says how much the newest pass saw when earlier passes saw more than a tenth', () => {
+      expect(text([0, 0, 0, 3, 3, 3, 3, 5, 8, null])).toEqual({
+        range: '13–21 Nov',
+        passes: '30 % of the track seen on 21 Nov, 60 % 3–8 days before.',
+      });
+      expect(text([0, 0, 0, 0, 0, 0, 0, 0, 1, 1])?.passes).toBe('80 % of the track seen on 21 Nov, 20 % 1 day before.');
+    });
+
+    it('says so when the newest pass saw none of it', () => {
+      expect(text([3, 3, 3, 3, 3, 5, 8, 8, 8, null])).toEqual({
+        range: '13–18 Nov',
+        passes: 'Not seen on 21 Nov, the newest pass; 90 % seen 3–8 days before.',
+      });
+    });
+
+    it('writes a range across a month end with both months', () => {
+      expect(text([0, 6], '2026-11-03')?.range).toBe('28 Oct – 3 Nov');
+    });
+
+    it('gives nothing when no point was seen clearly or none is in the grid', () => {
+      expect(text([null, null])).toBeNull();
+      expect(snowSeenText({ points: [null, null], ages: [null, null] }, '2026-11-21', 'track', pct)).toBeNull();
+      expect(snowPasses({ points: ['snow', 'bare', 'unseen', null], ages: [0, 4, null, null] })).toEqual({
+        oldest: 4,
+        newest: 0,
+        onNewest: 1 / 3,
+        earlier: 1 / 3,
+        earlierDays: [4, 4],
+      });
     });
   });
 
