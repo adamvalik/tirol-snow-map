@@ -197,6 +197,17 @@ Rendering starts as soon as the sheet opens and again after each change (debounc
 
 File: JPEG at quality 0.9 (the mock-ups are 150–370 KB; a PNG of terrain is several MB and every platform recompresses anyway), named `cimamap-seiser-alm-schlern-2026-10-18.jpg`.
 
+**Built** (Dec 1) in `web/src/picture/sheet.ts`, with the content read from the app in `content.ts`:
+
+- The sheet covers the whole screen with the map's floor colour, so the map resized behind it never shows. On wider screens the preview is on the left and the choices on the right; on phones they stack, with the buttons along the bottom.
+- With a track on the map, "Your track" and "This view" choose the kind of picture; the track is the default. Without a track there is no choice.
+- "Snow on the day of the tour" is offered only when that day is an earlier day of the timeline; it moves the timeline there, as a tap on that day would.
+- "Adjust view" hides everything but the map and draws the picture's outline, the largest of its shape that fits; Done keeps that camera (the capture shows what was in the outline), Cancel goes back. A new format drops the adjusted camera, since the outline had the old shape.
+- Copy image (a PNG, the type clipboards take) only on computers; on phones the system share sheet does that.
+- A new title, the numbers or the QR code switched only repaint the frame when the free box stays the same: the last capture is reused (`render.ts`).
+- When the capture runs out of time the preview says "The map did not finish loading." with Try again.
+- A view picture's number: the most new snow in view as a snow class (the forecast pictures hold classes, not centimetres), the depth at the selected place or the median in view, the share of the view seen under snow, or the deepest station on the screen; sampled on a 24 × 24 grid over the screen.
+
 ## How the capture works (spiked Nov 13)
 
 The spike is `scripts/share-mockups.mjs`. It runs the steps below in headless Chromium on the built app:
