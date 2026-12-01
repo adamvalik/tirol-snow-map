@@ -247,7 +247,7 @@ export function snowPasses({ points, ages }: Pick<RouteSnowPoints, 'points' | 'a
 const EARLIER_PASSES_NAMED = 0.1;
 
 /** YYYY-MM-DD `daysBefore` the given one. */
-function isoBefore(date: string, daysBefore: number): string {
+export function isoBefore(date: string, daysBefore: number): string {
   const d = new Date(`${date}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() - daysBefore);
   return d.toISOString().slice(0, 10);
