@@ -185,7 +185,7 @@ For a code to survive Strava and WhatsApp compression and be scanned off another
 - **On share, the picture link is copied** and the toast says "Picture shared. Link copied: paste it in the activity description or as a link sticker." This is the real way back to the app on Strava and Instagram, which usually ignore a `url` shared along with a file.
 - **QR on by default only on Wide**, a toggle on the others.
 - **Picture links** (`pictureHash` in `web/src/viewState.ts`) leave out what the defaults give: `x` at the default height, and the layers as `l=` relative to the defaults (`#map=10.40/46.4700/11.3540/20/60&l=forecast,-stations&day=2026-10-18&s`). Old links keep working. `&s` replaces `ref=snap` and lets GoatCounter count arrivals from pictures later.
-- Encoder: [`uqr`](https://www.npmjs.com/package/uqr) (MIT, about 4 KB gzipped, no dependencies), loaded with the sheet. Not yet in `package.json`.
+- Encoder: [`uqr`](https://www.npmjs.com/package/uqr) 0.1.3 (MIT, about 4 KB gzipped, no dependencies), loaded with the picture code, not with the app. Error correction level M, the modules drawn whole pixels each so the code stays sharp, on a white tile in the Poster.
 
 ## The sheet
 
@@ -245,6 +245,9 @@ Composition in the app: a 2D canvas, the captured map, then the frame drawn with
 - `layout.ts`: `pictureLayout(format, content, measure)` gives the boxes and font sizes of every part and the camera's free box. It measures text with the function it is given: canvas `measureText` in the app, an estimate in the tests. A long title gets smaller, down to three quarters, then takes two lines; text past its lines ends in "…". With the QR code on, it sits beside the brand row and the credits.
 - `texts.ts`: `snowDating`, the track and view sublines, the activity from the GPX `<type>`, the numbers, the hero number by layer, the credits by layer and the file name.
 - `parseGpx` gives the first point time (`time`) and the `<type>` (`activity`). The file's `<metadata><time>` is not used: route planners put the export time there.
+- `parts.ts`: the profile as runs of one state each (snow, bare, not seen), earlier passes at 55%; its key, which names only what the profile shows; and a view's legend: the snow classes as a colour bar for new snow, the depth estimate and the stations (no snow left out, as the map leaves it transparent), a key for the snow seen from space (snow, earlier pass, cloud).
+
+**The frame** (`frame.ts`) paints the captured map and then the layout: the sky band and the scrim (a story's scrim lightens again under the reply bar), or the Wide card with a soft shadow; the texts; the numbers with small capitals and thin rules; the profile; the legend; the brand row with the icon; the credits; the QR code; and the pins: the highest point's height in a dark pill, the selected point as the map's own dot. On the white card the profile's snow is the map's light snow blue, since white would vanish. `render.ts` puts it together: it loads Barlow and the icon, lays out, captures into the free box and the QR code at the same time, and paints. The JPEG is quality 0.9.
 
 ## Link preview
 
