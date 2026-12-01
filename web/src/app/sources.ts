@@ -5,7 +5,7 @@ import type { StatusFile } from '../../../shared/types.ts';
 import { BIVOUACS } from '../bivouacs.ts';
 import { forecastInfoHtml } from '../forecastAnim.ts';
 import { escapeHtml, formatAge, formatTime } from '../format.ts';
-import { AREA } from '../island.ts';
+import { AREA, inArea } from '../island.ts';
 import { ferrataCount as ferrataRoutes } from '../layers/ferratas.ts';
 import { winterCounts } from '../layers/winter.ts';
 import { forecastFile as forecast } from '../layers/forecast.ts';
@@ -78,6 +78,7 @@ function render() {
     (stationsFile && (stationsFile.stale || stationsFile.sources.some((s) => !s.ok))
       ? `Last update could not reach: ${stationsFile.sources.filter((s) => !s.ok).map((s) => s.name).join(', ') || 'the sources'}`
       : null);
+  const onMap = stationsFile ? stationsFile.stations.filter((s) => inArea(s.lon, s.lat)).length : 0;
   const stationBody = stationsFile
     ? stationsFile.sources
         .map(
@@ -86,7 +87,8 @@ function render() {
           ${s.ok ? `Fetched ${formatTime(s.fetchedAt)}, ${s.stationCount} records.` : `Last fetch failed; last success ${formatTime(s.fetchedAt)}.`}</small></p>`,
         )
         .join('') +
-      `<p class="muted">Stations reported by both are merged into one dot. Refreshed three times a day: early morning, after lunch and in the evening;
+      `<p class="muted">Stations reported by both are merged into one dot. ${outsideText(stationsFile.stations.length, onMap)}
+      Refreshed three times a day: early morning, after lunch and in the evening;
       this file is from ${formatTime(stationsFile.generatedAt)} (${formatAge(stationsFile.generatedAt)}).</p>`
     : `<p class="muted">${escapeHtml(stationsLoadError() ?? 'Loading…')}</p>`;
 
@@ -145,7 +147,7 @@ function render() {
     <section class="about-section" aria-labelledby="src-h">
       <div class="about-head"><h2 id="src-h">Where the data comes from</h2><span>${runs}</span></div>
       <div class="data-rows">
-        ${row('stations', 'Weather stations', stationsFile ? `${stationsFile.stations.length} stations, Province of Bolzano and Euregio` : 'Loading', stationBody, { problem: stationProblem })}
+        ${row('stations', 'Weather stations', stationsFile ? `${onMap} stations on the map, Province of Bolzano and Euregio` : 'Loading', stationBody, { problem: stationProblem })}
         ${row('cover', 'Snow from space', coverSub, coverBody, { problem: problem('snow') })}
         ${row('depth', 'Estimated snow depth', depth ? `This app's estimate from ${depth.stationCount} stations` : 'Not available', depthBody, { problem: problem('snow') })}
         ${row('satellite', 'Satellite photo', satSub, satBody, { problem: problem('satellite') })}
@@ -184,6 +186,12 @@ function render() {
       ${RELEASE_NOTES.length ? `<button type="button" class="link-btn" data-whats-new>What's new</button>` : ''}
       <a href="https://github.com/adamvalik/tirol-snow-map/releases" target="_blank" rel="noopener">Release notes${icon('arrow-up-right', 13)}</a>
     </section>`;
+}
+
+/** The stations the file has beyond the ones on the map, which only feed the snow depth estimate. */
+function outsideText(all: number, onMap: number): string {
+  const outside = all - onMap;
+  return outside > 0 ? `The map shows the ${onMap} inside its area; ${outside} more just outside feed the snow depth estimate near the edges.` : '';
 }
 
 /** Opens About with one row of "Where the data comes from" open and in view, the others closed. */
