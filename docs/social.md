@@ -194,7 +194,7 @@ node scripts/social.mjs lifts --out social/posts/<date>-lifts  # Map trick: lift
 | `weekend` | `reel-9x16.mp4`, `story-9x16.jpg` | `stations.json`, `forecast.json` | about 12 minutes |
 | `track` | `reel-9x16.mp4` | the GPX file, the snow of its day | about 15 minutes |
 | `sun` | `reel-9x16.mp4` | the sun and shade the app draws | 30 to 100 minutes: every frame waits for the shade |
-| `lifts` | `reel-9x16.mp4` | `areas.json` in the folder, the winter sports layer | about an hour |
+| `lifts` | `reel-9x16.mp4` | `areas.json` in the folder, the snow and the winter sports layer | about 40 minutes for five areas |
 
 Every post writes into `social/posts/<date>-<post>/` (`--out` for another folder; `track --depth` into `<date>-track-depth`, `sun` with a mode other than `day` into `<date>-sun-<mode>`). A reel also leaves `reel-end.jpg` (the last frame, the cover) and `reel-sheet.jpg` (a few frames to check). `data.json` keeps the numbers the post shows and when the data was made, so the caption can be checked against it; the pictures are not kept in git. `caption.md` is written by hand or by the session next to them and is kept, so the folder is the log of what was posted.
 
@@ -294,7 +294,7 @@ Asking a session, for example:
 
 ### The lifts reel
 
-The lifts reel flies over a few ski areas, one after the other, with the app's winter sports layer on the terrain: the lifts in 3D, the slopes in their colours. Each area gets about 3.4 s and a line at the bottom; the last one holds 2.6 s longer on "Every lift and slope in 3D" and the address. It belongs to the Map trick series, and it is the post for the start of the ski season or a long weekend.
+The lifts reel flies over a few ski areas, one after the other, with the app's winter sports layer on the snow (the white `snow` layer): the lifts in 3D, the slopes in their colours. Over each area the camera turns while it zooms in to a lift, so its cabins or chairs show, or out from one to the whole area, tilted up to 74°. Each area gets about 3.4 s and a line at the bottom; the last one holds 2.6 s longer on "Every lift and slope in 3D" and the address. It belongs to the Map trick series, and it is the post for the start of the ski season or a long weekend.
 
 The app does not know which lifts run, so what each area's line says comes from the ski areas themselves and goes in `areas.json` in the post's folder. Without the file, the script writes an example there and stops. The fields:
 
@@ -304,9 +304,9 @@ The app does not know which lifts run, so what each area's line says comes from 
 | `areas` | In order: `place` (a key of `LIFT_PLACES`), `name` (small, above), `head` (large: "Open", "Sat 5 Dec"), `line` (below) |
 | `source` | Where the dates come from and when, in the credit: "Opening dates from the ski areas, as of 1 Dec. Check before you go." |
 | `seconds` | Seconds per area, optional, 3.4 |
-| `layers` | The app's layers, as in a share link, optional; `winter,hillshade,relief,labels,basemap` |
+| `layers` | The app's layers, as in a share link, optional; `snow,winter,hillshade,relief,labels,basemap` |
 
-Places, each a start and an end camera in `LIFT_PLACES` in `scripts/social/posts/lifts.mjs`: `obereggen`, `carezza`, `ritten` (Rittner Horn) and `meran2000`. A new one is one more line, at zoom 15 or so: the app builds the lifts in 3D only from map zoom 13.3, which is 14.3 here. Find the lifts' ends in `web/src/data/winter.json` and render `--quick` first (about 5 minutes). The camera turns straight from one bearing to the other, so write a turn across north as -15 to 10, not 345 to 10, or it swings the long way round. Where the map does not settle (the 3D lifts are built again and again), a frame is taken after 20 s anyway and the log says "map not idle after 20 s"; a few are fine, many make the render slow, and a wider, flatter camera helps (Meran 2000 at zoom 15.1 and tilt 66 never settled).
+Places, each a start and an end camera in `LIFT_PLACES` in `scripts/social/posts/lifts.mjs`: `obereggen`, `meran2000`, `carezza`, `seiseralm` and `ritten` (Rittner Horn). A new one is one more line: the app builds the lifts in 3D from map zoom 13.3, which is 14.3 here, with the finer cables and the carriers from 16.3; the zoom goes towards the camera's centre, so put it on a lift's middle. Find the lifts' ends in `web/src/data/winter.json` and render `--quick` first (about 5 minutes). The camera turns straight from one bearing to the other, so write a turn across north as -15 to 10, not 345 to 10, or it swings the long way round. Where the map does not settle (the 3D lifts are built again and again), a frame is taken after 20 s anyway and the log says "map not idle after 20 s"; a few are fine, many make the render slow, and a wider, flatter camera helps (Meran 2000 at zoom 15.1 and tilt 66 never settled).
 
 Dates are the ski areas' plans and change with the snow, so check their sites on the day of the post, and say in the caption that they are the areas' own dates.
 

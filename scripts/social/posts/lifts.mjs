@@ -13,15 +13,23 @@ import { QUICK, SITE, TERRAIN, brand, credit, fly, frame } from '../core.mjs';
 
 export const usage = 'lifts (reads areas.json in the output folder)';
 
-// A start and an end camera for each area (zoom, lat, lon, bearing, pitch, as for capture), with
-// the same zoom and tilt, so the camera only turns and drifts. Zoom 15 is close enough for the
-// lifts in 3D (the app builds them from map zoom 13.3) and wide enough for a small area. Closer
-// and steeper over Meran 2000 (15.1, 66), the map never settled before core.mjs had a time limit.
+// A start and an end camera for each area (zoom, lat, lon, bearing, pitch, as for capture). The
+// camera turns while it zooms in to a lift, so its cabins or chairs show, or out from one to the
+// whole area, and tilts towards the app's limit of 75 so the lifts stand up. The app builds the
+// lifts in 3D from map zoom 13.3 (14.3 here), with finer cables and carriers from 15.3 (16.3).
+// The centre is where the zoom goes: a lift's middle, not its valley station.
 const LIFT_PLACES = {
-  obereggen: { cams: [[15, 46.381, 11.522, 130, 62], [15, 46.378, 11.531, 155, 62]] },
-  carezza: { cams: [[15, 46.418, 11.588, 105, 62], [15, 46.413, 11.594, 125, 62]] },
-  ritten: { cams: [[14.6, 46.594, 11.450, -15, 60], [14.6, 46.597, 11.455, 10, 60]] },
-  meran2000: { cams: [[14.8, 46.672, 11.247, 60, 62], [14.8, 46.676, 11.258, 80, 62]] },
+  // In over the Ochsenweide gondola towards the Latemar.
+  obereggen: { cams: [[14.8, 46.381, 11.522, 130, 62], [16.2, 46.378, 11.529, 160, 74]] },
+  // Out from the Falzeben gondola to the area. Zoom 15.1 at tilt 66 once never settled; a moving
+  // camera has not shown it (core.mjs takes the frame after 20 s anyway).
+  meran2000: { cams: [[15.9, 46.6725, 11.2495, 50, 72], [14.7, 46.676, 11.258, 80, 62]] },
+  // In over the Hubertus gondola, the Latemar behind.
+  carezza: { cams: [[14.8, 46.416, 11.588, 105, 62], [16, 46.4055, 11.599, 140, 74]] },
+  // Out from the Bamby chair at Compatsch, looking at the Schlern.
+  seiseralm: { cams: [[16, 46.5325, 11.636, 205, 74], [14.8, 46.537, 11.640, 235, 64]] },
+  // Up the gondola to the Horn, a little closer and steeper; a turn across north is -15 to 10.
+  ritten: { cams: [[14.6, 46.594, 11.450, -15, 60], [15.1, 46.598, 11.455, 10, 68]] },
 };
 
 const EXAMPLE = {
@@ -61,7 +69,7 @@ export async function run({ outDir }) {
     const cameras = Array.from({ length: n }, (_, i) => c0.map((v, j) => lerp(v, c1[j], ease(i / (n - 1)))));
     const [, lat, lon] = c0;
     const flight = () => fly({
-      hash: `#map=14/${lat}/${lon}/0/60&layers=${plan.layers ?? `winter,${TERRAIN},labels,basemap`}`,
+      hash: `#map=14/${lat}/${lon}/0/60&layers=${plan.layers ?? `snow,winter,${TERRAIN},labels,basemap`}`,
       size: [1080, 1920], cameras, labels: 'summits', textScale: 1.5,
       // The 3D lifts are built when the map stops moving; give the first frame time for them.
       setup: async () => { await new Promise((r) => setTimeout(r, 1500)); },
