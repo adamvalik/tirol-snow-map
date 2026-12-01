@@ -18,7 +18,7 @@ A post idea goes into the tracker, not into this file. A new kind of post that w
 
 The account does two jobs at once:
 
-- **It answers the question the app answers**: where is the snow in South Tyrol, and where will it be? With the app's own data on the real terrain, never stock photos or generated landscapes. A dated map of what the satellite saw, what about 350 stations measured and what the forecast says is rarer and more useful than a photo from one slope.
+- **It answers the question the app answers**: where is the snow in South Tyrol, and where will it be? With the app's own data on the real terrain, never stock photos or generated landscapes. A dated map of what the satellite saw, what about 330 stations measured and what the forecast says is rarer and more useful than a photo from one slope.
 - **It shows the app.** Reels of what the map can do (sun and shade, lifts in 3D, a tour on the terrain, the timeline) make people want to try it themselves. These posts are for views and curiosity, and every one ends on cimamap.com.
 
 Being right matters more than being loud. A viral snow map that turns out wrong costs the trust the app lives on. Posts say "forecast" and give the time it is for, and use "up to" only for the most anywhere in the area.
@@ -58,7 +58,7 @@ Ideas that do not belong to a series. Each is tried at least once before Christm
 
 | Kind | Format | Examples |
 | --- | --- | --- |
-| **Facts** | Carousel | The 350 stations and where they stand; the highest station; the deepest snow today; what a brown dot means |
+| **Facts** | Carousel | The stations on the map (about 330), what each measures and where they stand; the highest station; the deepest snow today; what a brown dot means |
 | **Comparisons** | Reel or carousel | Noon on 21 June and 21 December in the same valley; a north face and the south face across from it; the snow line now and two weeks ago |
 | **How to** | Reel, phone recording | Check your mountain in 10 seconds; load a GPX file; share the view |
 | **From space** | Picture or carousel | The true-colour satellite photo; what "60 m from space" means and why clouds hide the snow |
@@ -332,7 +332,7 @@ Done once, by the owner, in the Instagram app:
 
   ```
   Where is the snow in South Tyrol?
-  3D map: snow from space, 350 stations, forecast.
+  3D map: snow from space, 330 stations, forecast.
   Free, no account.
   Not for avalanche decisions.
   ```

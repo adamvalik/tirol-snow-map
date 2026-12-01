@@ -12,7 +12,7 @@ Where is there snow in South Tyrol right now, and where will there be? A 3D map 
 
 ## What you can do
 
-- **See where the snow is**: snow seen by Sentinel-2 at about 60 m, readings from about 350 weather stations across the Euregio (snow depth and its 24/48/72 h change, temperature, wind), and an estimated snow depth for every 250 m of terrain, with how far to trust it.
+- **See where the snow is**: snow seen by Sentinel-2 at about 60 m, readings from about 330 weather stations on the map (snow depth and its 24/48/72 h change, temperature, wind; more just outside it feed the estimate), and an estimated snow depth for every 250 m of terrain, with how far to trust it.
 - **Scroll through time**: one timeline from 14 days back to 3 days ahead, with an animated snowfall forecast on the terrain.
 - **Check a place**: tap anywhere for the snow there, a 7-day forecast for that elevation, when the sun rises and sets behind the real skyline, and which avalanche warning region it is in, with a link to that region's bulletin.
 - **Find yourself**: the location button shows where you are on the map. Your position stays on your device.
