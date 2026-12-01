@@ -18,14 +18,16 @@ export interface PictureSpec {
   drawTrack?: number[][][] | null;
   /** Keep the camera the person set with "Adjust view". */
   keepCamera?: boolean;
+  /** The width of the picture's outline on the screen ("Adjust view"); the map's width when left out. */
+  viewWidth?: number;
   /** The profile's points with the snow along them (`gpxSnow()` for the profile's points). */
   profile?: { points: readonly { distM: number; ele: number | null }[]; states: readonly PointSnow[]; ages: readonly (number | null)[] } | null;
   /** The layer whose legend a view picture shows. */
   legend?: HeroKind | null;
   /** Places to pin: the highest point with its height, the selected point with a null label. */
   pins?: { lngLat: [number, number]; label: string | null }[];
-  /** The picture link, for the QR code when `content.qr` is on. */
-  link?: string | null;
+  /** The picture link, or how to make it from the picture's camera; for the QR code and the clipboard. */
+  link?: string | ((camera: CaptureResult['camera']) => string) | null;
   signal?: AbortSignal;
   limitMs?: number;
 }
@@ -34,6 +36,8 @@ export interface Picture {
   canvas: HTMLCanvasElement;
   layout: PictureLayout;
   capture: CaptureResult;
+  /** The link to the picture's view, null without one. */
+  link: string | null;
 }
 
 export async function renderPicture(map: maplibregl.Map, spec: PictureSpec): Promise<Picture> {
@@ -41,20 +45,20 @@ export async function renderPicture(map: maplibregl.Map, spec: PictureSpec): Pro
   const layout = pictureLayout(spec.format, spec.content, canvasMeasure());
   const { w, h } = FORMATS[spec.format];
   const pins = spec.pins ?? [];
-  const [capture, qr] = await Promise.all([
-    capturePicture(map, {
-      w,
-      h,
-      free: layout.free,
-      track: spec.track,
-      drawTrack: spec.drawTrack,
-      keepCamera: spec.keepCamera,
-      points: pins.map((p) => p.lngLat),
-      signal: spec.signal,
-      limitMs: spec.limitMs,
-    }),
-    spec.content.qr && spec.link ? qrModules(spec.link) : Promise.resolve(null),
-  ]);
+  const capture = await capturePicture(map, {
+    w,
+    h,
+    free: layout.free,
+    track: spec.track,
+    drawTrack: spec.drawTrack,
+    keepCamera: spec.keepCamera,
+    viewWidth: spec.viewWidth,
+    points: pins.map((p) => p.lngLat),
+    signal: spec.signal,
+    limitMs: spec.limitMs,
+  });
+  const link = typeof spec.link === 'function' ? spec.link(capture.camera) : (spec.link ?? null);
+  const qr = spec.content.qr && link ? await qrModules(link) : null;
   const placed: Pin[] = pins.flatMap((p, i) => {
     const at = capture.points[i];
     return at ? [{ ...at, label: p.label }] : [];
@@ -69,5 +73,5 @@ export async function renderPicture(map: maplibregl.Map, spec: PictureSpec): Pro
     pins: placed,
     qr,
   });
-  return { canvas, layout, capture };
+  return { canvas, layout, capture, link };
 }
