@@ -53,13 +53,31 @@
    1080,
    1440
   ],
-  "ms": 69549,
+  "ms": 80842,
   "fit": {
    "extentKm": 16.2,
    "maxZoom": 12.37,
-   "fitBounds": 9.58,
-   "rounds": 7,
-   "final": 11.03,
+   "bearing": 331,
+   "pitch": 60,
+   "fitBounds": 9.6,
+   "rounds": 6,
+   "hiddenFirst": 0.176,
+   "tried": [
+    {
+     "turn": 45,
+     "pitch": 60,
+     "hidden": 0.088,
+     "width": 0.98
+    },
+    {
+     "turn": -45,
+     "pitch": 60,
+     "hidden": 0,
+     "width": 1
+    }
+   ],
+   "hidden": 0,
+   "final": 11.28,
    "atLimit": false
   }
  },

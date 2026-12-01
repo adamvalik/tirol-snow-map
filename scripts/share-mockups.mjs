@@ -27,6 +27,8 @@ await mkdir(outDir, { recursive: true });
 // The design's time limit for each wait (60 s). Software WebGL behind a proxy can need more for a
 // long track's tiles: SHARE_LIMIT_MS=180000.
 const LIMIT_MS = Number(process.env.SHARE_LIMIT_MS) || 60_000;
+// A track picture tries other cameras when the terrain hides more than this share of the track (#134).
+const HIDDEN_MAX = 0.02;
 const uqr = await import(process.env.UQR ?? 'uqr').catch(() => null);
 const SITE = 'https://cimamap.com/';
 const ADDRESS = 'cimamap.com';
@@ -139,7 +141,7 @@ async function capture(s) {
   if (s.drawn) await page.evaluate(loadDrawnTrack, s.drawn);
   const t0 = Date.now();
   const shot = await page.evaluate(
-    async ({ size: [w, h], fit, minZoom, summitsOnly, limitMs }) => {
+    async ({ size: [w, h], fit, minZoom, summitsOnly, limitMs, HIDDEN_MAX }) => {
       const RATIO = 2;
       const map = window.__snowmap.map;
       const el = map.getContainer();
@@ -217,31 +219,112 @@ async function capture(s) {
         const groundM = Math.max(2500, extentM / 4);
         // MapLibre's 512 px world: 40,075,017 m / 512 = 78,271.5 m per CSS pixel at zoom 0.
         const maxZoom = Math.min(14.5, Math.log2((78_271.5 * Math.cos(((s0 + n0) / 2) * r) * (box.r - box.l)) / groundM));
-        map.fitBounds([[w0, s0], [e0, n0]], {
-          padding: { top: box.t, bottom: h / RATIO - box.b, left: box.l, right: w / RATIO - box.r },
-          bearing, pitch: fit.pitch, maxZoom, duration: 0,
-        });
-        fitLog = { extentKm: +(extentM / 1000).toFixed(1), maxZoom: +maxZoom.toFixed(2), fitBounds: +map.getZoom().toFixed(2), rounds: 0 };
-        await idle();
-        // fitBounds frames the track at sea level; the line lies on the terrain. Measure where it
-        // lands and correct position and zoom until it fills the frame's free box.
         const sample = all.filter((_, i) => i % 10 === 0);
-        for (let k = 0; k < 10; k++) {
+        /** Where the sampled track lands on screen: its box, and how much of the free box's width it fills once scaled to fit. */
+        const placed = () => {
           const pts = sample.map((q) => map.project([q[0], q[1]]));
           const xs = pts.map((q) => q.x);
           const ys = pts.map((q) => q.y);
           const bb = { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
           const scale = Math.min((box.r - box.l) / (bb.r - bb.l), (box.b - box.t) / (bb.b - bb.t));
-          const dx = (bb.l + bb.r - box.l - box.r) / 2;
-          const dy = (bb.t + bb.b - box.t - box.b) / 2;
-          const centred = Math.abs(dx) < 3 && Math.abs(dy) < 3;
-          if (centred && Math.abs(Math.log2(scale)) < 0.03) break;
-          if (centred && scale > 1 && map.getZoom() >= maxZoom - 0.01) break;
-          map.panBy([dx, dy], { duration: 0 });
-          map.setZoom(Math.min(maxZoom, map.getZoom() + Math.log2(scale) * 0.9));
-          fitLog.rounds = k + 1;
+          return { bb, scale, width: ((bb.r - bb.l) * scale) / (box.r - box.l) };
+        };
+        /**
+         * Share of the sampled points that the terrain hides (#134): a straight ray from the camera to
+         * the point (on the terrain, where the line is drawn) passes under the ground somewhere.
+         * The margin keeps a ray grazing a smooth slope from counting.
+         */
+        const hiddenShare = () => {
+          // Camera position and height above sea level, in metres like queryTerrainElevation. The map
+          // is flat Mercator, so over a few kilometres a straight line in lon, lat and metres is the ray.
+          // MapLibre 6 has no public getter for these; its camera keeps the transform.
+          const tr = map._camera.transform;
+          const cam = tr.getCameraLngLat();
+          const camAlt = tr.getCameraAltitude();
+          let n = 0;
+          let hidden = 0;
+          for (const q of sample) {
+            const ground = map.queryTerrainElevation([q[0], q[1]]);
+            if (ground === null) continue;
+            const end = ground + 5;
+            n++;
+            for (let k = 1; k < 64; k++) {
+              const f = k / 64;
+              const below = map.queryTerrainElevation([cam.lng + (q[0] - cam.lng) * f, cam.lat + (q[1] - cam.lat) * f]);
+              if (below !== null && below > camAlt + (end - camAlt) * f + 20) {
+                hidden++;
+                break;
+              }
+            }
+          }
+          return n ? hidden / n : 0;
+        };
+        /** The sea-level first guess for a camera. */
+        const firstGuess = (b, pitch) =>
+          map.fitBounds([[w0, s0], [e0, n0]], {
+            padding: { top: box.t, bottom: h / RATIO - box.b, left: box.l, right: w / RATIO - box.r },
+            bearing: b, pitch, maxZoom, duration: 0,
+          });
+        /** First guess, then the terrain-aware correction until the track fills the free box. */
+        const fitTrack = async (b, pitch) => {
+          firstGuess(b, pitch);
+          fitLog.fitBounds = +map.getZoom().toFixed(2);
+          fitLog.rounds = 0;
           await idle();
+          // fitBounds frames the track at sea level; the line lies on the terrain. Measure where it
+          // lands and correct position and zoom until it fills the frame's free box.
+          for (let k = 0; k < 10; k++) {
+            const { bb, scale } = placed();
+            const dx = (bb.l + bb.r - box.l - box.r) / 2;
+            const dy = (bb.t + bb.b - box.t - box.b) / 2;
+            const centred = Math.abs(dx) < 3 && Math.abs(dy) < 3;
+            if (centred && Math.abs(Math.log2(scale)) < 0.03) break;
+            if (centred && scale > 1 && map.getZoom() >= maxZoom - 0.01) break;
+            map.panBy([dx, dy], { duration: 0 });
+            map.setZoom(Math.min(maxZoom, map.getZoom() + Math.log2(scale) * 0.9));
+            fitLog.rounds = k + 1;
+            await idle();
+          }
+        };
+        fitLog = { extentKm: +(extentM / 1000).toFixed(1), maxZoom: +maxZoom.toFixed(2), bearing: Math.round(bearing), pitch: fit.pitch };
+        await fitTrack(bearing, fit.pitch);
+        fitLog.hiddenFirst = +hiddenShare().toFixed(3);
+        // A ridge hides part of the track (#134): try other cameras, nearest to the design's first,
+        // group by group, and keep the one in the first group that shows the whole track where the
+        // track fills most of the width. Each is judged at the fitted zoom, turned around the ground
+        // point in the middle of the free box, after one `idle`: close to where its own fit would end,
+        // and far cheaper. Only the one kept gets the full fit. When none works, the camera that
+        // hides least is kept; "Adjust view" is the way out.
+        if (fitLog.hiddenFirst > HIDDEN_MAX) {
+          const middle = map.unproject([(box.l + box.r) / 2, (box.t + box.b) / 2]);
+          const zoom = map.getZoom();
+          const padding = { top: box.t, bottom: h / RATIO - box.b, left: box.l, right: w / RATIO - box.r };
+          const groups = [
+            [[45, fit.pitch], [-45, fit.pitch]],
+            [[0, 50], [45, 50], [-45, 50]],
+            [[90, fit.pitch], [-90, fit.pitch]],
+            [[0, 45], [45, 45], [-45, 45], [90, 50], [-90, 50]],
+          ];
+          const tried = [];
+          let pick = null;
+          for (const group of groups) {
+            for (const [turn, pitch] of group) {
+              map.jumpTo({ center: middle, zoom, bearing: (bearing + turn + 360) % 360, pitch, padding });
+              await idle();
+              const c = { turn, pitch, hidden: +hiddenShare().toFixed(3), width: +placed().width.toFixed(2) };
+              tried.push(c);
+              if (c.hidden <= HIDDEN_MAX && (!pick || c.width > pick.width)) pick = c;
+            }
+            if (pick) break;
+          }
+          map.jumpTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 } });
+          fitLog.tried = tried;
+          pick ??= tried.reduce((x, y) => (y.hidden < x.hidden ? y : x), { turn: 0, pitch: fit.pitch, hidden: fitLog.hiddenFirst });
+          fitLog.bearing = Math.round((bearing + pick.turn + 360) % 360);
+          fitLog.pitch = pick.pitch;
+          await fitTrack(fitLog.bearing, pick.pitch);
         }
+        fitLog.hidden = +hiddenShare().toFixed(3);
         fitLog.final = +map.getZoom().toFixed(2);
         fitLog.atLimit = map.getZoom() >= maxZoom - 0.01;
       } else {
@@ -274,7 +357,7 @@ async function capture(s) {
       map.jumpTo(cam);
       return out;
     },
-    { size: s.size, fit: s.fit, minZoom: s.minZoom, summitsOnly: s.summitsOnly, limitMs: LIMIT_MS },
+    { size: s.size, fit: s.fit, minZoom: s.minZoom, summitsOnly: s.summitsOnly, limitMs: LIMIT_MS, HIDDEN_MAX },
   );
   return { shot, t0 };
 }
