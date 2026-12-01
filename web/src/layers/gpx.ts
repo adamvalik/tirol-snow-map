@@ -182,6 +182,20 @@ function draw(t: ShownTrack | null, why: GpxChange) {
   tellSnow();
 }
 
+/**
+ * For a share picture: draws `lines` in place of the track, without the start and end dots ("hide
+ * start and end"); null draws the track again as it was.
+ */
+export function drawPictureTrack(lines: number[][][] | null) {
+  const source = app?.map.getSource(SOURCE) as maplibregl.GeoJSONSource | undefined;
+  if (!source || !current) return;
+  source.setData(
+    lines
+      ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { role: 'line' }, geometry: { type: 'MultiLineString', coordinates: lines } }] }
+      : geoJson(current),
+  );
+}
+
 /** Moves the camera to show the whole track, tilted and looking along it. */
 export function flyToGpx() {
   if (!app || !current) return;

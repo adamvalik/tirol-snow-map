@@ -235,6 +235,12 @@ function setupControls() {
 }
 
 /** Once the layers are on the map: builds the strip from the history and the forecast. */
+/** Stops the forecast playing, if it does, and shows the play button again. */
+export function pausePlayback() {
+  pauseForecast();
+  showPlaying();
+}
+
 export async function setupTimeline(a: App) {
   app = a;
   showPlaying();
