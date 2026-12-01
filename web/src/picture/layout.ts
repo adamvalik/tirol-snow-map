@@ -282,7 +282,7 @@ function card(c: PictureContent, measure: Measure): PictureLayout {
       y = passLine.y + passLine.h;
     }
   } else if (c.legend) {
-    legend = { x, y: y + 20, w: 420, h: 50 };
+    legend = { x, y: y + 20, w: 420, h: 62 };
     y = legend.y + legend.h;
   }
   const brand = { x, y: y + 18, w: textW, h: 30, name: { size: 21, weight: 600 as Weight }, address: { size: 21, weight: 500 as Weight }, tone: 'ink-2' as Tone };
