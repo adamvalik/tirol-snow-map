@@ -1,6 +1,6 @@
 # Share picture – concept
 
-Nov 3, 2026, reworked Nov 13 after mock-ups and a capture spike. Part of the [roadmap](../roadmap.md). The open decisions and the work are in the [share picture issue](https://github.com/adamvalik/tirol-snow-map/issues/31).
+Nov 3, 2026, reworked Nov 13 after mock-ups and a capture spike. Nov 27: the terrain-aware track fit ([#91](https://github.com/adamvalik/tirol-snow-map/issues/91)), dating the snow along a track ([#92](https://github.com/adamvalik/tirol-snow-map/issues/92)) and the four open decisions. Part of the [roadmap](../roadmap.md). The work is in the [share picture issue](https://github.com/adamvalik/tirol-snow-map/issues/31).
 
 ## What changed since the first design (Nov 3)
 
@@ -23,6 +23,19 @@ The first design is still the base. Working it through with real captures change
 One tap turns a tour or a view into a picture that looks good as a Strava activity photo, an Instagram post or story, or a chat message, and that brings people back: the address is on it, and the link to the same view is copied when you share.
 
 **Success looks like:** back from a tour, you load the GPX file, tap the camera, and the track on the snow is in the Strava activity in under 30 seconds. A friend who sees it knows the place, the numbers and the snow on that day, and finds the app from the address on it.
+
+The three uses that matter most, in order: a **Strava** activity photo, an **Instagram post**, an **Instagram story**. All three are seen on a phone, portrait, often at thumbnail size. Wide and the chat message come after them.
+
+## Decisions (Nov 27)
+
+The four open questions in #31, decided with those three uses in mind. All four keep the recommendation; the reasons are sharper now.
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Frame | **Poster for 3:4, story and square; a Minimal card for Wide. No style picker.** | Strava, the Instagram feed and stories are all portrait and seen small. The poster keeps the map edge to edge and the numbers big on the scrim, so it reads as a thumbnail. The white bar of the Minimal frame takes a sixth of a 3:4 picture and looks like a screenshot. Wide is looked at on a large screen, where the floating card works. |
+| QR code | **On by default only on Wide**, a toggle on the others | All three main uses are seen on the phone you would scan with. Each has a better way back: the Strava description and the Instagram link sticker take the copied link, and the address is on every picture. On a 3:4 picture a scannable code would take a seventh of the width. The 3:4 mock-ups no longer show one. |
+| "Hide start and end" | **Off by default, in the sheet's first row** | Most tours start at a car park, and the approach is part of the tour on Strava. But Strava's privacy zones do not reach a picture: someone whose activities start at home would show it. So the toggle is visible next to the preview without scrolling, and once turned on it stays on for the next picture on that device (local storage only). |
+| Story frame | **Everything readable inside Instagram's covered zones**: 250 px from the top, 340 px from the bottom of 1080 × 1920 | Stories are one of the three main uses, and Instagram puts its own bar over the top and the reply field and stickers over the bottom. The map runs edge to edge under the zones; the title, numbers, profile and brand row stay out. On a track story the camera's free box stays out too, so the track never sits under the reply bar. See the track story mock-up. |
 
 ## Mock-ups
 
@@ -131,7 +144,7 @@ The picture's texts come from a pure function in the layout code, `snowDating({ 
 | Preset | Size | For | Frame | QR default |
 | --- | --- | --- | --- | --- |
 | **Portrait 3:4** (default) | 1080 × 1440 | Strava activity photo, Instagram feed, WhatsApp | Poster | Off |
-| Story 9:16 | 1080 × 1920 | Instagram and WhatsApp stories | Poster, everything inside 250 px from the top and 340 px from the bottom | Off: use the link sticker |
+| Story 9:16 | 1080 × 1920 | Instagram and WhatsApp stories | Poster, everything inside 250 px from the top and 340 px from the bottom; on tracks the camera's free box too | Off: use the link sticker |
 | Square 1:1 | 1080 × 1080 | Anywhere; the island | Poster | Off |
 | Wide 16:9 | 1920 × 1080 | Chats on a laptop, slides, wallpaper, the link preview | Minimal card | On |
 
