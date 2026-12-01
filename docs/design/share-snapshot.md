@@ -13,6 +13,7 @@ The first design is still the base. Working it through with real captures change
 | Default format | 4:5, 1080 × 1350 | **3:4, 1080 × 1440** | Instagram's feed and profile grid are 3:4 since 2025; a 4:5 picture loses 34 px on each side in the grid |
 | Frame styles | Minimal or Poster, light and dark picked automatically | **One frame per format, no style picker**: Poster for portrait, story and square, a Minimal card for wide | Mock-ups below. Fewer choices; a light sky band and a dark scrim are always readable, so no brightness detection |
 | QR code | Always, on by default | **Off by default except on Wide**, and a shorter link | A QR on a phone screen can rarely be scanned; the link is copied at share time instead |
+| Date of the snow on a track | "Snow seen 16 Oct", the newest pass | **The passes that saw the track**: a range, a line when earlier passes saw much of it, earlier parts fainter on the profile | Clouds make the snow along a track a patchwork of passes up to two weeks apart (#92) |
 | Labels in the picture | As on the map | **Summits only** | Town, road and water names through the frame are noise |
 | Attribution | OSM, Mapterhorn, Copernicus | **Plus Open-Meteo (CC BY 4.0) and the station sources**, built from the layers shown | Every source in the picture needs credit |
 | New | | Tour date from the GPX file, "hide start and end", picture links, the elevation profile with snow along it | Below |
@@ -56,13 +57,60 @@ What the mock-ups taught:
 **Track picture** (when a GPX track is loaded; the default then):
 
 - **Camera**: fits the track in the frame's free box, tilted 58–60°, looking along it (the start-to-end bearing `viewBearing` already gives; for a loop, towards the farthest point). The fit has to be terrain-aware, see "How the capture works". One "Adjust view" step lets you rotate or zoom before export; the frame then keeps your camera.
-- **Title**: the track name, editable. **Subline**: activity type and date from the file ("Hike, Sun 18 Oct 2026"), then the date of the snow shown ("snow seen 16 Oct").
-- **Numbers**: distance, climb, highest point and share on snow, from `ShownTrack.stats` and `gpxSnow()`. Without heights: distance and share on snow only.
-- **Profile**: `ShownTrack.profile` with `gpxSnow().points`: white where the satellite saw snow, earth where bare, hatched where it could not see. A legend line under it.
+- **Title**: the track name, editable. **Subline**: activity type and date from the file ("Hike, Sun 18 Oct 2026"), then when the snow along the track was seen ("snow seen from space 13–16 Oct"). See "Dating the snow along the track" below.
+- **Numbers**: distance, climb, highest point and share on snow, from `ShownTrack.stats` and `gpxSnow()`. Without heights: distance and share on snow only. Without a clear view of any point: no share on snow.
+- **Profile**: `ShownTrack.profile` with `gpxSnow().points`: white where the satellite saw snow, earth where bare, hatched where it could not see. Parts seen on an earlier pass than the newest are fainter. A legend line under it, and the pass line when it is needed.
 - **Highest point pin** with its height, so the eye finds the summit.
 - **Snow on the day of the tour**: GPX files from watches carry times. Read the first `<time>` (a small addition to `parseGpx`), and if that day is in the 14-day timeline, the sheet offers "Show the snow on the day of the tour" and moves the day slider there. Without it, the picture says which day the snow is from, never implying it is the tour day.
 - **Hide start and end**: a toggle that trims the first and last 300 m and drops the end dots, as Strava's privacy zones do for a track that starts at home. Off by default (most tours start at a car park), always visible in the sheet.
 - The track stays in the browser. The copied link and the QR open the view without it; the sheet says so.
+
+### Dating the snow along the track
+
+The snow from space is a composite: each 250 m cell shows the newest pass that saw it clear, up to 14 days back (`viewAge` in `snow-data.png`, days before the newest pass, 15 for never). Under clouds the cells along one track come from several passes. A real example (#92), Pennes to Campolasta on 21 Nov: 29% of the points seen on 21 Nov, 49% on 18 Nov, 12% on 16 Nov, 6% on 13 Nov, 4% never. "Snow seen 21 Nov" would claim far more than the data shows. So the picture dates the snow by the passes that saw the track:
+
+- **The subline gives the range** from the oldest to the newest pass that saw a point of the track: "snow seen from space 13–21 Nov". One date when a single pass saw every seen point. Across a month end: "28 Oct – 3 Nov". The range ends on the newest pass along the track, which may be older than the newest pass of the composite.
+- **The pass line** says how much the newest pass saw, when earlier passes saw more than a tenth of the track. It sits under the profile's legend: "29% of the track seen on the tour day, 67% 3–8 days before." "The tour day" when the newest pass is the day in the GPX file, else its date ("seen on 21 Nov"). When the newest pass saw none of it: "Not seen on 21 Nov, the newest pass. 96% seen 3–8 days before." Shares are of the points in the grid, as the share on snow is, so with the hatched part they add up to 100%.
+- **The profile draws earlier passes fainter**: at 55% of the opacity, as the map's cover layer draws views from earlier days (`coverRgba` in `pipeline/src/snow/render.ts`). Both snow and bare ground fade: bare ground seen eight days ago may have snow now. The legend gets "paler: earlier pass" when there is any.
+- **No clear view of the track at all**: the subline says "no clear view from space 8–21 Nov" (the composite's oldest to newest pass), the profile is hatched, and the share on snow is left out.
+
+| Along the track | Subline | Pass line |
+| --- | --- | --- |
+| All seen points from one pass | snow seen from space 21 Nov | – |
+| Earlier passes saw a tenth or less | snow seen from space 13–21 Nov | – |
+| Earlier passes saw more than a tenth | snow seen from space 13–21 Nov | 29% of the track seen on 21 Nov, 67% 3–8 days before. |
+| The newest pass saw none of it | snow seen from space 13–18 Nov | Not seen on 21 Nov, the newest pass. 96% seen 3–8 days before. |
+| No clear view anywhere | no clear view from space 8–21 Nov | – |
+
+The words follow the app's rules: they say what was seen from space and when, never whether the snow is good, enough or safe. The date of the data is always on the picture, as the range or as the "no clear view" span. Avalanches appear only as "Not for avalanche decisions" in the credits; a picture cannot carry a link, so it carries no avalanche content at all, no danger level and no slope angle.
+
+**What #31 builds for this.** `gpxSnow()` has to give the view age per point; the shares per pass date follow from it, and the profile needs it per point anyway. The exact shape:
+
+```ts
+// web/src/snow.ts
+/** The summary, each point's state and each point's view age, in the order of `points`. */
+export function routeSnowPoints(
+  values: Pick<SnowValues, 'at'>,
+  points: readonly number[][],
+): { route: RouteSnow | null; points: PointSnow[]; ages: (number | null)[] };
+// ages[i]: `viewAge` of point i's cell, days before `file.cover.date` (0 = the newest pass);
+// null where points[i] is 'unseen' (viewAge 15 or cloud) or null (outside the grid).
+
+// web/src/layers/snow.ts
+export interface SnowAlong {
+  route: RouteSnow | null;
+  points: PointSnow[];
+  /** Days before `date` of the pass that saw each point's cell; null where `points[i]` is 'unseen' or null. */
+  ages: (number | null)[];
+  sensor: 'Sentinel-2' | 'VIIRS' | 'MODIS';
+  /** Newest satellite pass in the composite, YYYY-MM-DD. The picture's range is built from `ages`. */
+  date: string;
+  day: string | null;
+  depth: boolean;
+}
+```
+
+The picture's texts come from a pure function in the layout code, `snowDating({ states: along.points, ages: along.ages, date: along.date, tourDay }) → { snow, line }`, with a unit test for each row of the table. `scripts/share-mockups.mjs` has a version of it to start from. The composite's oldest pass for the "no clear view" case is the last entry of `SnowFile.cover.composite`.
 
 **View picture** (no track):
 
@@ -166,7 +214,8 @@ Shipped in v0.2.1: `scripts/og-image.mjs` renders `dist/og.jpg` (1200 × 630, un
 - 3:4 export on a mid-range phone in under 5 seconds, sharp at 1080 px, no UI in the map area, and the visible map back as it was.
 - Shares straight into the Strava and Instagram apps from iOS Safari and Android Chrome (manual check, both), and the link is in the clipboard afterwards.
 - A track picture shows the four numbers and the profile with snow, and the camera keeps the whole track clear of the title and the numbers. That holds for a long north–south track at pitch 60, a short walk does not become a close-up, and opening the sheet right after a GPX load gives the same picture as opening it later.
+- A track picture dates the snow by the passes that saw the track (the range, and the pass line when earlier passes saw more than a tenth), never by the newest pass alone.
 - A capture that cannot finish gives up after 60 s, restores the map and says so; it never hangs or shares a half-loaded picture.
 - A picture link opens the same camera, layers and day; old links still open.
 - Credits for every source in the picture.
-- Tests: the layout function (texts fit at every format, numbers chosen by layer, credits by layer), the picture link round trip, the GPX `<time>` read; a smoke test step that exports every format without console errors and checks the size.
+- Tests: the layout function (texts fit at every format, numbers chosen by layer, credits by layer), `snowDating` for each row of its table, the zoom limit for a short and a long track, `routeSnowPoints` returning the ages, the picture link round trip, the GPX `<time>` read; a smoke test step that exports every format without console errors and checks the size.
