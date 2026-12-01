@@ -26,13 +26,17 @@ One tap turns a tour or a view into a picture that looks good as a Strava activi
 
 ## Mock-ups
 
-Rendered by [`scripts/share-mockups.mjs`](../../scripts/share-mockups.mjs) from the built app with the fixture data (October 2026, so little snow; the views use the forecast's new snow). The map parts are real captures made as the app would make them, the frames are HTML with the app's font. The snow along the track is illustrative: the fixtures have no satellite day.
+Rendered by [`scripts/share-mockups.mjs`](../../scripts/share-mockups.mjs) from the built app with the fixture data (October 2026, so little snow; the views use the forecast's new snow). The map parts are real captures made as the app would make them, the frames are HTML with the app's font. The snow along the tracks and the passes that saw it are illustrative: the fixtures have no satellite day. The long track is drawn for the mock-up (the fixtures have no long track): a line up the Sarntal from Sarnthein to Pens, 16 km south to north, with heights from the terrain.
 
 ![All mock-ups](share-snapshot/overview.jpg)
 
-| Track, Poster, 3:4 (recommended) | Track, Minimal, 3:4 |
+| Track, Poster, 3:4 (recommended) | Long north–south track, Poster, 3:4 |
 | --- | --- |
-| ![Track, Poster](share-snapshot/track-poster-3x4.jpg) | ![Track, Minimal](share-snapshot/track-minimal-3x4.jpg) |
+| ![Track, Poster](share-snapshot/track-poster-3x4.jpg) | ![Long track, Poster](share-snapshot/track-long-poster-3x4.jpg) |
+
+| Track, Poster, 9:16 story | Same, Instagram's covered zones marked |
+| --- | --- |
+| ![Track story](share-snapshot/track-poster-story.jpg) | ![Track story with safe zones](share-snapshot/track-poster-story-safe-zones.jpg) |
 
 | View, Poster, 9:16 story | Same, Instagram's covered zones marked |
 | --- | --- |
@@ -42,6 +46,7 @@ Rendered by [`scripts/share-mockups.mjs`](../../scripts/share-mockups.mjs) from 
 | --- | --- |
 | ![Island](share-snapshot/island-poster-1x1.jpg) | ![Wide](share-snapshot/view-minimal-wide.jpg) |
 
+The Minimal frame on a track, for comparison: [`track-minimal-3x4.jpg`](share-snapshot/track-minimal-3x4.jpg).
 [`view-poster-4x5-grid-crop.jpg`](share-snapshot/view-poster-4x5-grid-crop.jpg) shows the strips the 3:4 grid cuts from a 4:5 picture.
 
 What the mock-ups taught:
@@ -169,7 +174,7 @@ For a code to survive Strava and WhatsApp compression and be scanned off another
 
 Rendering starts as soon as the sheet opens and again after each change (debounced). The Share button is enabled when the picture is ready, and its click calls `navigator.share({ files: [jpeg], title })` before anything else is awaited: browsers allow share only within a few seconds of the tap ("transient activation"), and a render can take longer than that. Clipboard write of the link goes right before the share call; check on iOS that both are allowed from one tap, otherwise offer "Copy link" in the sheet after sharing.
 
-File: JPEG at quality 0.9 (the mock-ups are 150–370 KB; a PNG of terrain is several MB and every platform recompresses anyway), named `snowmap-seiser-alm-schlern-2026-10-18.jpg`.
+File: JPEG at quality 0.9 (the mock-ups are 150–370 KB; a PNG of terrain is several MB and every platform recompresses anyway), named `cimamap-seiser-alm-schlern-2026-10-18.jpg`.
 
 ## How the capture works (spiked Nov 13)
 
