@@ -74,12 +74,17 @@ function start() {
   setupLayout(map);
   setupLocate(map);
   setupWarnings();
+  const point = new PointPanel(map, terrainExaggeration, pointSnow);
   const app: App = {
     map,
     basemap: basemapLayers(),
     initial,
-    syncHash: setupShare(map, () => [...layersView(), dayView()]),
-    point: new PointPanel(map, terrainExaggeration, pointSnow),
+    syncHash: setupShare(
+      map,
+      () => [...layersView(), dayView()],
+      () => (point.current ? [point.current.lngLat.lng, point.current.lngLat.lat] : null),
+    ),
+    point,
   };
   setupLayers(app);
   setupSources();

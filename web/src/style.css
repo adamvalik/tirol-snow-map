@@ -1672,7 +1672,13 @@ details[open] > .act .caret {
 
 .track-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+/* "Picture of this track" on a row of its own, above the file buttons. */
+.track-buttons [data-picture] {
+  flex-basis: 100%;
 }
 
 .track-buttons .btn {
@@ -3164,5 +3170,270 @@ details[open] > .act .caret {
 
   .fc-row {
     grid-template-columns: 50px 18px minmax(0, 1fr) 60px 70px;
+  }
+}
+
+/* --- Share picture sheet (picture/sheet.ts) ---------------------------------- */
+
+/* Opaque and over everything: the map is resized behind it for the capture. */
+.picture-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--map-bg);
+}
+
+.picture-sheet[hidden] {
+  display: none;
+}
+
+/* Toasts stay above the sheet: "Picture shared. Link copied…" */
+.picture-open .toast {
+  z-index: 8;
+}
+
+.ps-panel {
+  width: min(1040px, 100%);
+  max-height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.ps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 6px 18px;
+}
+
+.ps-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ps-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  padding: 4px 18px 16px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ps-preview {
+  position: relative;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  height: min(70vh, 720px);
+  min-height: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.ps-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  transition: opacity 0.2s;
+}
+
+.ps-preview img:not([src]) {
+  display: none;
+}
+
+.ps-preview[data-state='loading'] img,
+.ps-preview[data-state='error'] img {
+  opacity: 0.4;
+}
+
+.ps-status {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+  text-align: center;
+}
+
+.ps-preview[data-state='ready'] .ps-status {
+  display: none;
+}
+
+.ps-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ps-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ps-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.ps-chip[aria-checked='true'] {
+  border-color: var(--on-line);
+  background: var(--on);
+  color: var(--accent-ink);
+}
+
+.ps-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ps-field input {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.ps-adjust {
+  align-self: flex-start;
+}
+
+.ps-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ps-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.btn.ps-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn.ps-primary:hover {
+  background: var(--accent-ink);
+  color: #fff;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* "Adjust view": only the map, the picture's outline and the bar. */
+body.picture-adjusting > :not(#map, .ps-outline, .ps-adjust-bar, script) {
+  visibility: hidden;
+}
+
+.ps-outline {
+  position: fixed;
+  z-index: 7;
+  pointer-events: none;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  box-shadow: 0 0 0 100vmax rgb(12 22 34 / 0.45);
+}
+
+.ps-adjust-bar {
+  position: fixed;
+  z-index: 8;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 16px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .picture-sheet {
+    padding: 0;
+    place-items: stretch;
+  }
+
+  .ps-panel {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .ps-head {
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+
+  .ps-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 0 16px 16px;
+  }
+
+  .ps-preview {
+    height: 46vh;
+    padding: 8px;
+  }
+
+  .ps-foot {
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .ps-foot .btn {
+    flex: 1;
+    padding: 0 10px;
+  }
+
+  .ps-adjust-bar span {
+    display: none;
   }
 }

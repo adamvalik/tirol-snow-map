@@ -189,6 +189,7 @@ function panelHtml(t: ShownTrack): string {
     <div id="track-snow">${snowPartHtml(t)}</div>
     ${rows}
     <div class="track-buttons">
+      <button type="button" class="btn" data-picture="track">${icon('frame-corners', 16)}Picture of this track</button>
       <label class="btn">${icon('arrows-clockwise', 16)}Other file<input type="file" accept="${ACCEPT}" aria-label="Show another GPX file" data-track-input /></label>
       <button type="button" class="btn danger" data-track-remove>${icon('trash', 16)}Remove track</button>
     </div>
