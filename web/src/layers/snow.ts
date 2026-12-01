@@ -113,6 +113,18 @@ export function snowAlong(points: readonly number[][]): SnowAlong | null {
 }
 
 const shownListeners: (() => void)[] = [];
+/** Waiting for the values once (`shownSnowValues`). */
+let valueWaiters: (() => void)[] = [];
+
+/** The values of the snow on the map, loaded now if they are not yet; null without snow or values. */
+export async function shownSnowValues(): Promise<SnowValues | null> {
+  if (!shown) return null;
+  if (!values) {
+    demand();
+    await new Promise<void>((resolve) => valueWaiters.push(resolve));
+  }
+  return values;
+}
 
 /** Called whenever the snow on the map changes (first load, another day on the slider), once its values are ready. */
 export function onSnowShown(listener: () => void) {
@@ -154,6 +166,9 @@ async function loadValues(file: SnowFile | null) {
   }
   fillPending();
   for (const l of shownListeners) l();
+  const waiting = valueWaiters;
+  valueWaiters = [];
+  for (const w of waiting) w();
 }
 
 export const snow: LayerModule = {

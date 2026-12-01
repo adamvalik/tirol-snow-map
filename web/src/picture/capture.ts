@@ -60,6 +60,11 @@ export interface CaptureRequest {
   drawTrack?: number[][][] | null;
   /** Keep the camera instead of fitting the track (the person set it with "Adjust view"). */
   keepCamera?: boolean;
+  /**
+   * The width in CSS pixels of the part of the screen the picture shows ("Adjust view" draws the
+   * picture's outline, centred on the map); the whole map's width when left out.
+   */
+  viewWidth?: number;
   /** Places to find on the picture, [lon, lat]: the highest point, the selected point. */
   points?: readonly (readonly number[])[];
   signal?: AbortSignal;
@@ -88,7 +93,10 @@ export interface CaptureResult {
   canvas: HTMLCanvasElement;
   /** `points` on the picture in pixels; null where one is outside it. */
   points: ({ x: number; y: number } | null)[];
-  /** The camera of the picture, for the frame's link and "Adjust view". */
+  /**
+   * The picture's camera, with the zoom that shows the same ground on the screen the capture
+   * started from: for the picture link and for "Adjust view".
+   */
   camera: { center: [number, number]; zoom: number; bearing: number; pitch: number };
   fit: FitLog | null;
   ms: number;
@@ -192,7 +200,8 @@ async function capture(map: maplibregl.Map, req: CaptureRequest): Promise<Captur
     if (req.drawTrack) drawPictureTrack(req.drawTrack);
     map.resize();
     // Same ground width as on screen, so what was in view stays in view.
-    map.jumpTo({ zoom: before.camera.zoom + Math.log2(w / RATIO / before.width) });
+    const screenWidth = req.viewWidth ?? before.width;
+    map.jumpTo({ zoom: before.camera.zoom + Math.log2(w / RATIO / screenWidth) });
 
     // 4. A track picture: the track fills the frame's free box, in sight.
     const box: ScreenBox = { l: req.free.x / RATIO, r: (req.free.x + req.free.w) / RATIO, t: req.free.y / RATIO, b: (req.free.y + req.free.h) / RATIO };
@@ -220,7 +229,7 @@ async function capture(map: maplibregl.Map, req: CaptureRequest): Promise<Captur
     return {
       canvas,
       points,
-      camera: { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() },
+      camera: { center: [c.lng, c.lat], zoom: map.getZoom() - Math.log2(w / RATIO / screenWidth), bearing: map.getBearing(), pitch: map.getPitch() },
       fit,
       ms: Math.round(performance.now() - started),
     };

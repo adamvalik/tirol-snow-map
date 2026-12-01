@@ -157,6 +157,24 @@ async function showDay(index: number) {
   app.syncHash();
 }
 
+/** The day being put on the map, if any. */
+let showing: Promise<void> = Promise.resolve();
+
+/** The past days of the timeline, oldest first (YYYY-MM-DD). */
+export const timelineDays = (): string[] => days.map((d) => d.date);
+
+/**
+ * Picks a past day as if its cell were tapped, for the share picture's "Show the snow on the day of
+ * the tour". Resolves once its snow is on the map; false when the day is not in the timeline.
+ */
+export async function showTimelineDay(date: string): Promise<boolean> {
+  const i = cells.findIndex((c) => c.kind === 'day' && c.index >= 0 && c.date === date);
+  if (i < 0) return false;
+  select(i);
+  await showing;
+  return true;
+}
+
 /** Picks a cell of the strip. */
 function select(i: number) {
   const c = cells[i];
@@ -169,7 +187,7 @@ function select(i: number) {
       forecastByTimeline = false;
       setForecastSwitch(false);
     }
-    if (c.index >= 0 && (c.index !== days.length - 1 || selectedDay() !== null)) void showDay(c.index);
+    if (c.index >= 0 && (c.index !== days.length - 1 || selectedDay() !== null)) showing = showDay(c.index);
   } else {
     // A forecast day starts from today's snow.
     if (selectedDay() !== null) void showDay(days.length - 1);
