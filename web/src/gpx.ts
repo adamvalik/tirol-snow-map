@@ -109,6 +109,43 @@ function firstTime(points: Element[]): string | null {
   return null;
 }
 
+/** The lines without their first `m` metres; a line is cut where the distance runs out, all coordinates interpolated. */
+function trimStart(lines: readonly (readonly number[])[][], m: number): number[][][] {
+  const out: number[][][] = [];
+  let left = m;
+  for (const line of lines) {
+    if (left <= 0) {
+      out.push(line.map((p) => [...p]));
+      continue;
+    }
+    for (let i = 1; i < line.length; i++) {
+      const d = distanceM(line[i - 1], line[i]);
+      if (d < left) {
+        left -= d;
+        continue;
+      }
+      const f = d ? left / d : 0;
+      const cut = line[i - 1].map((v, k) => v + (line[i][k] - v) * f);
+      left = 0;
+      const rest = [cut, ...line.slice(i).map((p) => [...p])];
+      if (rest.length >= 2) out.push(rest);
+      break;
+    }
+  }
+  return out;
+}
+
+/**
+ * "Hide start and end" on a share picture: the track without its first and last `m` metres, as
+ * Strava's privacy zones do. A short track loses at most a quarter at each end.
+ */
+export function trimEnds(lines: readonly (readonly number[])[][], m = 300): number[][][] {
+  const total = lines.reduce((s, l) => s + lineLengthM(l), 0);
+  const cut = Math.min(m, total / 4);
+  const reversed = (ls: readonly (readonly number[])[][]): number[][][] => [...ls].reverse().map((l) => [...l].reverse().map((p) => [...p]));
+  return reversed(trimStart(reversed(trimStart(lines, cut)), cut));
+}
+
 /** Distances in metres, elevations in metres above sea level; elevation numbers are null without elevation. */
 export interface TrackStats {
   distanceM: number;
