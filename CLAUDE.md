@@ -67,7 +67,7 @@ Before pushing, run `npm test` and `npm run typecheck`; for UI changes also `bui
 
 ## Layout
 
-- `web/src/` – the app. `layers/` holds one module per map layer behind `layers/registry.ts`; `app/` the panels, timeline, share link, feedback and analytics; `theme.css` the font and colours.
+- `web/src/` – the app. `layers/` holds one module per map layer behind `layers/registry.ts`; `app/` the panels, timeline, share link, feedback and analytics; `picture/` the share picture; `theme.css` the font and colours.
 - `pipeline/src/` – data fetch, snow model, satellite, forecast, history, health (`status.ts`).
 - `shared/` – types and code used by both; `shared/types.ts` is the data contract.
 - `fixtures/` – real API responses used by the tests.

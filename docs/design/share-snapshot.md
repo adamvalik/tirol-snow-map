@@ -1,6 +1,6 @@
 # Share picture – concept
 
-Nov 3, 2026, reworked Nov 13 after mock-ups and a capture spike. Nov 27: the terrain-aware track fit ([#91](https://github.com/adamvalik/tirol-snow-map/issues/91)), dating the snow along a track ([#92](https://github.com/adamvalik/tirol-snow-map/issues/92)) and the four open decisions. Part of the [roadmap](../roadmap.md). The work is in the [share picture issue](https://github.com/adamvalik/tirol-snow-map/issues/31).
+Nov 3, 2026, reworked Nov 13 after mock-ups and a capture spike. Nov 27: the terrain-aware track fit ([#91](https://github.com/adamvalik/tirol-snow-map/issues/91)), dating the snow along a track ([#92](https://github.com/adamvalik/tirol-snow-map/issues/92)) and the four open decisions. Dec 1: where the picture starts, the picture link's form, and the first code. Part of the [roadmap](../roadmap.md). The work is in the [share picture issue](https://github.com/adamvalik/tirol-snow-map/issues/31).
 
 ## What changed since the first design (Nov 3)
 
@@ -36,6 +36,14 @@ The four open questions in #31, decided with those three uses in mind. All four 
 | QR code | **On by default only on Wide**, a toggle on the others | All three main uses are seen on the phone you would scan with. Each has a better way back: the Strava description and the Instagram link sticker take the copied link, and the address is on every picture. On a 3:4 picture a scannable code would take a seventh of the width. The 3:4 mock-ups no longer show one. |
 | "Hide start and end" | **Off by default, in the sheet's first row** | Most tours start at a car park, and the approach is part of the tour on Strava. But Strava's privacy zones do not reach a picture: someone whose activities start at home would show it. So the toggle is visible next to the preview without scrolling, and once turned on it stays on for the next picture on that device (local storage only). |
 | Story frame | **Everything readable inside Instagram's covered zones**: 250 px from the top, 340 px from the bottom of 1080 × 1920 | Stories are one of the three main uses, and Instagram puts its own bar over the top and the reply field and stickers over the bottom. The map runs edge to edge under the zones; the title, numbers, profile and brand row stay out. On a track story the camera's free box stays out too, so the track never sits under the reply bar. See the track story mock-up. |
+
+Decided on Dec 1, before building:
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Where the picture starts | **The share button opens the sheet.** "Copy link" in the sheet keeps the old action; the track panel gets "Picture of this track". No new map control. | The app's rule: remove and group, do not add. The share button is already where people look for sharing, on phones and on desktop. |
+| Picture link | **`l=` lists the layers relative to the defaults**, a minus for a default that is off: `l=forecast,-stations`. `layers=` stays the absolute list and wins when a link has both. | A minus inside `layers=` would make `layers=snow` mean two things. A key of its own keeps every old link as it was, and is shorter. |
+| Strava's crop | **The 3:4 layout stays.** 3:4 mock-ups posted to Strava looked right. | The check this section asked for. |
 
 ## Mock-ups
 
@@ -128,13 +136,13 @@ export interface SnowAlong {
 }
 ```
 
-The picture's texts come from a pure function in the layout code, `snowDating({ states: along.points, ages: along.ages, date: along.date, tourDay }) → { snow, line }`, with a unit test for each row of the table, built on `snowPasses` (#31); it adds "the tour day" and the picture's own wording. `scripts/share-mockups.mjs` has a version of it to start from. The composite's oldest pass for the "no clear view" case is the last entry of `SnowFile.cover.composite`.
+The picture's texts come from `snowDating({ states: along.points, ages: along.ages, date: along.date, oldest, tourDay }) → { snow, line }` in `web/src/picture/texts.ts`, with a unit test for each row of the table, built on `snowPasses`; it adds "the tour day" and the picture's own wording. `oldest`, for the "no clear view" case, is the last entry of `SnowFile.cover.composite`.
 
 **View picture** (no track):
 
 - **Camera**: the current one. Same ground width as on screen (zoom changes by log2 of export width over screen width), so what you framed stays framed.
 - **Title**: nearest major summit or place to the centre (from `summits.json`, then basemap places), editable; "South Tyrol" when the island is in view.
-- **Subline**: what and when: "Forecast: new snow by Fri 23 Oct, 06:00", "Snow seen from space, 16 Oct", "Snow depth estimate, 20 Oct".
+- **Subline**: what and when: "Forecast: new snow by Fri 23 Oct, 06:00", "Snow seen from space, 8–16 Oct", "Snow depth estimate, 20 Oct". The snow from space gives the composite's oldest to newest pass: a view's cells come from several passes, as a track's do.
 - **One hero number**, picked by the top snow layer that is on: forecast → most new snow in view; depth estimate → depth at the selected point, else the median in view; snow from space → share of the view under snow; stations only → deepest station in view. Nothing when no snow layer is on.
 - **Legend** of that layer only, compact.
 - The selected point's pin is a DOM marker, so it is not in the captured map: the frame draws it at the projected position.
@@ -148,7 +156,7 @@ The picture's texts come from a pure function in the layout code, `snowDating({ 
 | Square 1:1 | 1080 × 1080 | Anywhere; the island | Poster | Off |
 | Wide 16:9 | 1920 × 1080 | Chats on a laptop, slides, wallpaper, the link preview | Minimal card | On |
 
-Strava's own crop for feed photos is not documented. Upload a 3:4 and a 1:1 mock-up to a test activity on both phones before fixing the layout; if the feed crops 3:4, move the numbers up into the centre square.
+Strava's own crop for feed photos is not documented. 3:4 mock-ups posted to Strava looked right (Dec 1), so the numbers stay at the bottom.
 
 ## The frame
 
@@ -176,12 +184,12 @@ For a code to survive Strava and WhatsApp compression and be scanned off another
 
 - **On share, the picture link is copied** and the toast says "Picture shared. Link copied: paste it in the activity description or as a link sticker." This is the real way back to the app on Strava and Instagram, which usually ignore a `url` shared along with a file.
 - **QR on by default only on Wide**, a toggle on the others.
-- **Picture links** need `parseHash` to accept a short layer form relative to the defaults. Old links keep working. `&s` replaces `ref=snap` and lets GoatCounter count arrivals from pictures later.
+- **Picture links** (`pictureHash` in `web/src/viewState.ts`) leave out what the defaults give: `x` at the default height, and the layers as `l=` relative to the defaults (`#map=10.40/46.4700/11.3540/20/60&l=forecast,-stations&day=2026-10-18&s`). Old links keep working. `&s` replaces `ref=snap` and lets GoatCounter count arrivals from pictures later.
 - Encoder: [`uqr`](https://www.npmjs.com/package/uqr) (MIT, about 4 KB gzipped, no dependencies), loaded with the sheet. Not yet in `package.json`.
 
 ## The sheet
 
-1. **Camera button** in the panel head next to the share button, and "Picture of this track" in the track panel. On phones the map button gets a second action.
+1. **The share button** (panel head on wider screens, the round map button on phones) opens the sheet, and "Picture of this track" in the track panel opens it on the track. "Copy link" in the sheet copies the view link, as the button did before.
 2. A sheet over the map with: a **live preview** (the real picture, scaled), **format** chips (3:4, Story, Square, Wide), **title** text field, toggles for **numbers**, **QR**, and for tracks **hide start and end** and **snow on the tour day** (when there is a time), and **Adjust view** (closes the sheet, the map shows the frame's outline, "Done" returns).
 3. **Share** on phones, **Download** on desktop, **Copy image** where the Clipboard API takes images.
 
@@ -218,7 +226,13 @@ Not seen in the spike, to check while building:
 - **Live location dot** (when built): a DOM marker, so it is left out. Keep it out.
 - The forecast animation must be paused during a capture.
 
-Composition in the app: a 2D canvas, the captured map, then the frame drawn with canvas text in Barlow after `document.fonts.ready`. The mock-ups used HTML for speed; the layout numbers above carry over. Keep the layout a pure function (texts, format → boxes and font sizes) so it can be unit-tested and reused for the link preview and a later orbit video.
+Composition in the app: a 2D canvas, the captured map, then the frame drawn with canvas text in Barlow after `document.fonts.ready`. The mock-ups used HTML for speed; the layout numbers above carry over.
+
+**The layout and the words** (Dec 1) are pure functions in `web/src/picture/`, so they are unit-tested and can be reused for the link preview and a later orbit video:
+
+- `layout.ts`: `pictureLayout(format, content, measure)` gives the boxes and font sizes of every part and the camera's free box. It measures text with the function it is given: canvas `measureText` in the app, an estimate in the tests. A long title gets smaller, down to three quarters, then takes two lines; text past its lines ends in "…". With the QR code on, it sits beside the brand row and the credits.
+- `texts.ts`: `snowDating`, the track and view sublines, the activity from the GPX `<type>`, the numbers, the hero number by layer, the credits by layer and the file name.
+- `parseGpx` gives the first point time (`time`) and the `<type>` (`activity`). The file's `<metadata><time>` is not used: route planners put the export time there.
 
 ## Link preview
 
