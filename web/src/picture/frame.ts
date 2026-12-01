@@ -96,9 +96,11 @@ export function drawFrame(ctx: CanvasRenderingContext2D, l: PictureLayout, art: 
   if (l.legend && art.legend) drawLegend(ctx, art.legend, l.legend, card);
   drawBrand(ctx, l, art.icon, card);
   if (card) {
-    // The credits sit on the map: white with a shadow, as map attributions do.
+    // The credits sit on the map: white with a dark halo, drawn twice so they stay readable on
+    // bright snow and pale rock.
     ctx.save();
-    Object.assign(ctx, { shadowColor: 'rgba(0, 0, 0, 0.6)', shadowBlur: 3, shadowOffsetY: 1 });
+    Object.assign(ctx, { shadowColor: 'rgba(0, 0, 0, 0.85)', shadowBlur: 6, shadowOffsetY: 1 });
+    text(ctx, l.credits);
     text(ctx, l.credits);
     ctx.restore();
   } else text(ctx, l.credits);
