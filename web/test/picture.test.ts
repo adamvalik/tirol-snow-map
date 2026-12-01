@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { type Box, FORMATS, type Measure, type PictureContent, type PictureFormat, type PictureLayout, pictureLayout, STORY_COVERED, type TextBox, wrap } from '../src/picture/layout.ts';
 import type { PointSnow } from '../src/snow.ts';
 import {
   activityName,
@@ -142,5 +143,106 @@ describe('pictureFileName', () => {
     expect(pictureFileName('Seiser Alm & Schlern', '2026-10-18')).toBe('cimamap-seiser-alm-schlern-2026-10-18.jpg');
     expect(pictureFileName('Großer Möseler / Gran Mesule', null)).toBe('cimamap-grosser-moseler-gran-mesule.jpg');
     expect(pictureFileName('', null)).toBe('cimamap.jpg');
+  });
+});
+
+describe('pictureLayout', () => {
+  // Barlow's letters average about half the font size; the frame measures with canvas instead.
+  const measure: Measure = (text, font) => text.length * font.size * 0.5;
+  const track: PictureContent = {
+    kind: 'track',
+    title: 'Seiser Alm & Schlern',
+    subline: 'Hike, Sun 18 Oct 2026, snow seen from space 13–21 Nov',
+    numbers: [
+      { value: '5.2', label: 'km' },
+      { value: '652', label: 'm up' },
+      { value: '2,501', label: 'm top' },
+      { value: '69%', label: 'on snow' },
+    ],
+    profile: true,
+    passLine: '29% of the track seen on the tour day, 67% 3–8 days before.',
+    legend: false,
+    credits: pictureCredits({ layers: ['snow', 'stations', 'forecast', 'satellite'], sensor: 'Sentinel-2', snowAlong: true }),
+    qr: false,
+  };
+  const view: PictureContent = {
+    ...track,
+    kind: 'view',
+    title: 'Wilde Kreuzspitze / Picco della Croce',
+    subline: 'Forecast: new snow by Fri 23 Oct, 06:00',
+    numbers: [{ value: '96 cm', label: 'new snow, highest in view' }],
+    profile: false,
+    passLine: null,
+    legend: true,
+  };
+  const formats = Object.keys(FORMATS) as PictureFormat[];
+  const cases = formats.flatMap((f) => [track, view, { ...track, qr: true }, { ...view, qr: true }].map((c) => [f, c] as const));
+
+  const parts = (l: PictureLayout): [string, Box][] =>
+    Object.entries({ title: l.title, subline: l.subline, numbers: l.numbers, profile: l.profile, key: l.profileKey, pass: l.passLine, legend: l.legend, brand: l.brand, credits: l.credits, qr: l.qr }).filter(
+      (e): e is [string, Box] => e[1] !== null,
+    );
+  const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  it.each(cases)('keeps every part of %s inside the picture, apart and within its width', (format, c) => {
+    const l = pictureLayout(format, c, measure);
+    expect([l.w, l.h]).toEqual([FORMATS[format].w, FORMATS[format].h]);
+    const ps = parts(l);
+    for (const [name, b] of ps) {
+      expect(b.x, name).toBeGreaterThanOrEqual(0);
+      expect(b.y, name).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.w, name).toBeLessThanOrEqual(l.w);
+      expect(b.y + b.h, name).toBeLessThanOrEqual(l.h);
+      if ('lines' in b) for (const line of (b as TextBox).lines) expect(measure(line, (b as TextBox).font), `${name}: ${line}`).toBeLessThanOrEqual(b.w);
+    }
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) expect(overlap(ps[i][1], ps[j][1]), `${ps[i][0]} and ${ps[j][0]}`).toBe(false);
+    // The track goes where nothing is drawn, with room to be seen.
+    for (const [name, b] of ps) expect(overlap(l.free, b), `free box and ${name}`).toBe(false);
+    // A share of the height Instagram leaves free on a story, less with a QR code beside the brand.
+    const usable = l.h - (format === 'story' ? STORY_COVERED.top + STORY_COVERED.bottom : 0);
+    expect(l.free.h).toBeGreaterThan(usable * (c.qr ? 0.25 : 0.3));
+    expect(l.free.w).toBeGreaterThan(l.w * 0.38);
+    if (l.card) for (const [name, b] of ps.filter(([n]) => n !== 'credits')) expect(b.y + b.h, name).toBeLessThanOrEqual(l.card.y + l.card.h);
+  });
+
+  it.each(formats.filter((f) => f !== 'wide'))('puts the title in the sky band and the numbers on the scrim (%s)', (format) => {
+    const l = pictureLayout(format, track, measure);
+    expect(l.sky).toBeGreaterThan(l.subline!.y + l.subline!.h);
+    expect(l.h - l.scrim).toBeLessThan(l.numbers!.y - 100);
+    expect(l.free.y).toBeGreaterThan(l.subline!.y + l.subline!.h);
+  });
+
+  it('keeps a story readable inside Instagram\'s covered zones, the track too', () => {
+    for (const c of [track, view, { ...track, qr: true }]) {
+      const l = pictureLayout('story', c, measure);
+      for (const [name, b] of [...parts(l), ['free', l.free] as [string, Box]]) {
+        expect(b.y, name).toBeGreaterThanOrEqual(STORY_COVERED.top);
+        expect(b.y + b.h, name).toBeLessThanOrEqual(l.h - STORY_COVERED.bottom);
+      }
+    }
+  });
+
+  it('shrinks a long title, then breaks it, and never lets it run off', () => {
+    const l = pictureLayout('portrait', view, measure);
+    expect(l.title.font.size).toBeLessThan(78);
+    expect(l.title.font.size).toBeGreaterThanOrEqual(78 * 0.75);
+    expect(l.title.lines.join(' ')).toBe(view.title);
+    const huge = pictureLayout('portrait', { ...view, title: 'Hoher Ferner '.repeat(20) }, measure);
+    expect(huge.title.lines).toHaveLength(2);
+    expect(huge.title.lines[1].endsWith('…')).toBe(true);
+  });
+
+  it('leaves out what a picture does not have', () => {
+    const bare = pictureLayout('portrait', { ...view, subline: null, numbers: [], legend: false }, measure);
+    expect([bare.subline, bare.numbers, bare.profile, bare.legend, bare.qr]).toEqual([null, null, null, null, null]);
+    // A bigger free box without the numbers.
+    expect(bare.free.h).toBeGreaterThan(pictureLayout('portrait', view, measure).free.h);
+  });
+
+  it('wraps at spaces and cuts the last line with an ellipsis', () => {
+    const font = { size: 10, weight: 400 } as const;
+    expect(wrap('one two three four', 45, font, measure)).toEqual(['one two', 'three', 'four']);
+    expect(wrap('one two three four', 45, font, measure, 2)).toEqual(['one two', 'three…']);
+    expect(wrap('Hochwilde', 30, font, measure, 1)).toEqual(['Hochw…']);
   });
 });
