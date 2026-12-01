@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Box, FORMATS, type Measure, type PictureContent, type PictureFormat, type PictureLayout, pictureLayout, STORY_COVERED, type TextBox, wrap } from '../src/picture/layout.ts';
+import { heroLegend, profileKey, profileShape } from '../src/picture/parts.ts';
 import type { PointSnow } from '../src/snow.ts';
 import {
   activityName,
@@ -244,5 +245,45 @@ describe('pictureLayout', () => {
     expect(wrap('one two three four', 45, font, measure)).toEqual(['one two', 'three', 'four']);
     expect(wrap('one two three four', 45, font, measure, 2)).toEqual(['one two', 'three…']);
     expect(wrap('Hochwilde', 30, font, measure, 1)).toEqual(['Hochw…']);
+  });
+});
+
+describe('the drawn parts', () => {
+  const box = { x: 72, y: 1000, w: 936, h: 120 };
+  // Five points 1 km apart, climbing 100 m each.
+  const points = [0, 1, 2, 3, 4].map((k) => ({ distM: k * 1000, ele: 1500 + k * 100 }));
+
+  it('draws the profile across the box, the highest point near the top', () => {
+    const p = profileShape(points, ['bare', 'bare', 'snow', 'snow', 'snow'], [0, 0, 0, 0, 0], box)!;
+    expect(p.line[0]).toEqual([72, 1120 - (40 / 460) * 120]);
+    expect(p.line[4][0]).toBe(72 + 936);
+    expect(p.line[4][1]).toBeCloseTo(1000 + (20 / 460) * 120);
+    // Two runs: bare for the first two segments, then snow; each closed down to the ground line.
+    expect(p.runs.map((r) => r.state)).toEqual(['bare', 'snow']);
+    expect(p.runs[0].polygon).toHaveLength(5);
+    expect(p.runs[0].polygon[0]).toEqual([72, 1120]);
+    expect(p.runs[1].polygon.at(-1)).toEqual([1008, 1120]);
+  });
+
+  it('splits a run where an earlier pass saw the snow, and leaves out points off the grid', () => {
+    const p = profileShape(points, ['snow', 'snow', null, 'unseen', 'unseen'], [0, 3, null, null, null], box)!;
+    expect(p.runs.map((r) => `${r.state}${r.earlier ? ' earlier' : ''}`)).toEqual(['snow', 'snow earlier', 'unseen']);
+  });
+
+  it('needs two heights', () => {
+    expect(profileShape([{ distM: 0, ele: 1500 }, { distM: 10, ele: null }], ['snow', 'snow'], [0, 0], box)).toBeNull();
+  });
+
+  it('keys only what the profile shows', () => {
+    expect(profileKey(['snow', 'bare', null], [0, 0, null]).map((k) => k.label)).toEqual(['snow', 'bare']);
+    expect(profileKey(['snow', 'unseen'], [2, null]).map((k) => k.label)).toEqual(['snow', 'not seen (cloud)', 'paler: earlier pass']);
+  });
+
+  it('gives each snow layer its legend in the map colours', () => {
+    const forecast = heroLegend('forecast');
+    expect(forecast).toMatchObject({ kind: 'ramp', title: 'New snow, cm', ticks: ['1', '5', '20', '50', '100', '200'] });
+    expect(forecast.kind === 'ramp' && forecast.colors).toHaveLength(6);
+    expect(heroLegend('depth')).toMatchObject({ title: 'Estimated snow depth, cm' });
+    expect(heroLegend('cover')).toMatchObject({ kind: 'keys', title: 'Snow seen from space' });
   });
 });
