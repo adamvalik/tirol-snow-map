@@ -275,7 +275,6 @@ class Sheet {
       const img = this.q<HTMLImageElement>('.ps-preview img')!;
       img.src = this.jpeg.url;
       img.alt = `Picture: ${c.title ?? request.title}`;
-      this.q('.ps-preview')!.style.aspectRatio = `${FORMATS[c.format].w} / ${FORMATS[c.format].h}`;
       this.state('ready');
     } catch (e) {
       if (job.signal.aborted || (e instanceof DOMException && e.name === 'AbortError')) return;

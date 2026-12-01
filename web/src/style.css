@@ -3231,6 +3231,7 @@ details[open] > .act .caret {
 
 .ps-preview {
   position: relative;
+  overflow: hidden;
   margin: 0;
   display: grid;
   place-items: center;
@@ -3242,8 +3243,13 @@ details[open] > .act .caret {
 }
 
 .ps-preview img {
+  display: block;
+  width: auto;
+  height: auto;
   max-width: 100%;
   max-height: 100%;
+  min-width: 0;
+  min-height: 0;
   border-radius: 6px;
   box-shadow: var(--shadow);
   transition: opacity 0.2s;
