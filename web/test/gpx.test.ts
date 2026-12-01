@@ -38,6 +38,19 @@ describe('parseGpx', () => {
     expect(t.lines[0]).toHaveLength(60);
     expect(t.lines[0][0]).toEqual([11.6065, 46.5385, 1849.5]);
     expect(hasElevation(t)).toBe(true);
+    // The start of the recording and the activity, for the share picture's subline.
+    expect(t.time).toBe('2026-10-18T08:00:00.000Z');
+    expect(t.activity).toBe('hiking');
+  });
+
+  it('takes the first valid point time, never the metadata time', () => {
+    const t = parse(`<gpx><metadata><time>2026-11-30T20:00:00Z</time></metadata>
+      <trk><trkseg><trkpt lat="46.5" lon="11.5"><time>soon</time></trkpt><trkpt lat="46.51" lon="11.5"><time>2026-11-21T07:30:00+01:00</time></trkpt></trkseg></trk></gpx>`);
+    expect(t.time).toBe('2026-11-21T06:30:00.000Z');
+    expect(t.activity).toBeNull();
+    const plan = parse(`<gpx><metadata><time>2026-11-30T20:00:00Z</time></metadata><rte><type>hike</type><rtept lat="46.5" lon="11.5"/><rtept lat="46.6" lon="11.6"/></rte></gpx>`);
+    expect(plan.time).toBeNull();
+    expect(plan.activity).toBe('hike');
   });
 
   it('reads a planned route without elevation and skips waypoints', () => {
