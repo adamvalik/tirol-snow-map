@@ -2,14 +2,17 @@
 // and reports time to first rendered map, console errors and warnings, and a rough frame rate while rotating;
 // on desktop also the day slider, forecast playback, the via ferrata and winter sports layers (drawn
 // with one terrain texture per tile), a shared link
-// and "Where am I"; and the share picture: every format on desktop, a track picture, one on the
-// phone, each at its exact size, with the map put back afterwards.
+// and "Where am I"; and the share picture at its exact size, with the map put back afterwards: one
+// 3:4 view on desktop, or with SMOKE_PICTURES=all every format, a track picture and one on the phone.
 //
 //   npm run build && node scripts/smoke.mjs [--out <screenshot dir>]
 //
 // Env: CHROMIUM_PATH to use a specific Chromium; HTTPS_PROXY is passed to the browser if set;
 // SMOKE_READY_LIMIT_MS overrides the 5000 ms limit for the first rendered map (CI runners render in software);
-// SMOKE_LIVE_FORECAST=1 asks the real Open-Meteo API instead of answering from the saved fixture.
+// SMOKE_LIVE_FORECAST=1 asks the real Open-Meteo API instead of answering from the saved fixture;
+// SMOKE_PICTURES is one (the default: a 3:4 view on desktop), all (every format, a track, the
+// phone; a few minutes in software GL, CI runs it for pull requests into main and for changes to
+// the picture code) or off.
 // Headless Chromium renders WebGL in software, so frame rates here are a lower bound, not a phone measurement.
 
 import { mkdir, readFile } from 'node:fs/promises';
@@ -35,6 +38,8 @@ const PICTURE_WAIT_MS = 240_000;
 const PICTURE_SIZES = { portrait: [1080, 1440], story: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 /** A JPEG this small is a blank or half-drawn picture; the mock-ups are 150–370 KB. */
 const PICTURE_MIN_KB = 60;
+const pictureMode = process.env.SMOKE_PICTURES || 'one';
+if (!['one', 'all', 'off'].includes(pictureMode)) throw new Error(`SMOKE_PICTURES must be one, all or off, not "${pictureMode}"`);
 
 /**
  * The share picture sheet: opened with `opener`, a picture for each format, checked for its size
@@ -361,21 +366,28 @@ for (const profile of profiles) {
     v3 = `timeline day ${dayOk}, forecast animation ${forecastAnim}, via ferratas ${ferrata}, winter sports ${winter}, draped layers ${drape}, shared link ${linkOk ? 'OK' : `FAILED (${hash} -> ${JSON.stringify(restored)})`}, where am I ${locate}`;
     if (dayOk === 'FAILED' || forecastAnim === 'FAILED' || ferrata !== 'OK' || winter !== 'OK' || drape !== 'OK' || !linkOk || locate !== 'OK') v3Failed = true;
 
-    // Share picture: every format of the view from the share button, then a track picture from
-    // the track panel.
-    const views = await pictureCheck(page, '.brand [data-share]', Object.keys(PICTURE_SIZES), path.join(outDir, 'desktop-picture.png'));
-    await page.evaluate(async (text) => {
-      await window.__snowmap.gpx.load(text, 'tour.gpx');
-    }, await readFile('fixtures/gpx/track-ele.gpx', 'utf8'));
-    const trackPanel = await page.waitForSelector('[data-picture="track"]', { timeout: 20_000 }).then(() => true, () => false);
-    const tracks = trackPanel ? await pictureCheck(page, '[data-picture="track"]', ['portrait'], path.join(outDir, 'desktop-picture-track.png')) : { text: 'FAILED (no "Picture of this track")', ok: false };
-    await page.evaluate(() => window.__snowmap.gpx.remove());
-    picture = `view ${views.text}; track ${tracks.text}`;
-    if (!views.ok || !tracks.ok) pictureFailed = true;
+    // Share picture: the view from the share button (every format with SMOKE_PICTURES=all), then
+    // with all a track picture from the track panel.
+    if (pictureMode !== 'off') {
+      const formats = pictureMode === 'all' ? Object.keys(PICTURE_SIZES) : ['portrait'];
+      const views = await pictureCheck(page, '.brand [data-share]', formats, path.join(outDir, 'desktop-picture.png'));
+      picture = `view ${views.text}`;
+      if (!views.ok) pictureFailed = true;
+    }
+    if (pictureMode === 'all') {
+      await page.evaluate(async (text) => {
+        await window.__snowmap.gpx.load(text, 'tour.gpx');
+      }, await readFile('fixtures/gpx/track-ele.gpx', 'utf8'));
+      const trackPanel = await page.waitForSelector('[data-picture="track"]', { timeout: 20_000 }).then(() => true, () => false);
+      const tracks = trackPanel ? await pictureCheck(page, '[data-picture="track"]', ['portrait'], path.join(outDir, 'desktop-picture-track.png')) : { text: 'FAILED (no "Picture of this track")', ok: false };
+      await page.evaluate(() => window.__snowmap.gpx.remove());
+      picture += `; track ${tracks.text}`;
+      if (!tracks.ok) pictureFailed = true;
+    }
   }
 
   // The phone's share picture: the sheet over the whole screen, from the round share button.
-  if (profile.name === 'phone') {
+  if (profile.name === 'phone' && pictureMode === 'all') {
     const phonePicture = await pictureCheck(page, '.map-buttons [data-share]', ['portrait'], path.join(outDir, 'phone-picture.png'));
     picture = `view ${phonePicture.text}`;
     if (!phonePicture.ok) pictureFailed = true;
@@ -406,7 +418,8 @@ for (const profile of profiles) {
   );
   console.log(`  ${stationsText}`);
   if (v3) console.log(`  ${v3}, start screen without WebGL ${startScreen}`);
-  console.log(`  share picture: ${picture}`);
+  if (picture) console.log(`  share picture: ${picture}`);
+  else if (profile.name === 'desktop') console.log(`  share picture: off (SMOKE_PICTURES=${pictureMode})`);
   console.log(`  external hosts: ${[...external].sort().join(', ')}`);
   console.log(`  console errors: ${errors.length ? errors.join(' | ') : 'none'}`);
   // Reading a frame back for the share picture makes software GL log "GPU stall due to ReadPixels":
