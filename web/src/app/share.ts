@@ -1,7 +1,6 @@
 // Keeps the address bar on the current view, and the share button.
 import type * as maplibregl from 'maplibre-gl';
-import { DEFAULT_EXAGGERATION } from '../map.ts';
-import { LAYER_KEYS, toHash, type ViewState } from '../viewState.ts';
+import { DEFAULT_EXAGGERATION, LAYER_KEYS, toHash, type ViewState } from '../viewState.ts';
 import { track } from './analytics.ts';
 import { $ } from './dom.ts';
 import { icon } from './icons.ts';
