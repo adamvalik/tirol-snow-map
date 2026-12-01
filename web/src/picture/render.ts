@@ -38,25 +38,45 @@ export interface Picture {
   capture: CaptureResult;
   /** The link to the picture's view, null without one. */
   link: string | null;
+  /** What the capture depended on: another picture with the same key can reuse it. */
+  key: string;
 }
 
-export async function renderPicture(map: maplibregl.Map, spec: PictureSpec): Promise<Picture> {
+/**
+ * What a capture depends on besides the map: the format, the free box, the track, the camera
+ * choice and the pins. A new title or the QR code on or off keeps it when the box stays the same.
+ */
+function captureKey(spec: PictureSpec, layout: PictureLayout): string {
+  const lines = (l: number[][][] | null | undefined) => (l ? [l.length, l.flat().length, l[0]?.[0], l.at(-1)?.at(-1)] : null);
+  return JSON.stringify([spec.format, layout.free, lines(spec.track), lines(spec.drawTrack), !!spec.keepCamera, spec.viewWidth ?? null, spec.pins?.map((p) => p.lngLat) ?? []]);
+}
+
+/**
+ * Lays out, captures and paints a picture. `previous` is the last picture of the same map, camera
+ * and data: when it was captured for the same free box, its capture is reused, so typing a title
+ * only repaints the frame.
+ */
+export async function renderPicture(map: maplibregl.Map, spec: PictureSpec, previous?: Picture | null): Promise<Picture> {
   const { icon } = await loadFrameAssets();
   const layout = pictureLayout(spec.format, spec.content, canvasMeasure());
   const { w, h } = FORMATS[spec.format];
   const pins = spec.pins ?? [];
-  const capture = await capturePicture(map, {
-    w,
-    h,
-    free: layout.free,
-    track: spec.track,
-    drawTrack: spec.drawTrack,
-    keepCamera: spec.keepCamera,
-    viewWidth: spec.viewWidth,
-    points: pins.map((p) => p.lngLat),
-    signal: spec.signal,
-    limitMs: spec.limitMs,
-  });
+  const key = captureKey(spec, layout);
+  const capture =
+    previous?.key === key
+      ? previous.capture
+      : await capturePicture(map, {
+          w,
+          h,
+          free: layout.free,
+          track: spec.track,
+          drawTrack: spec.drawTrack,
+          keepCamera: spec.keepCamera,
+          viewWidth: spec.viewWidth,
+          points: pins.map((p) => p.lngLat),
+          signal: spec.signal,
+          limitMs: spec.limitMs,
+        });
   const link = typeof spec.link === 'function' ? spec.link(capture.camera) : (spec.link ?? null);
   const qr = spec.content.qr && link ? await qrModules(link) : null;
   const placed: Pin[] = pins.flatMap((p, i) => {
@@ -73,5 +93,5 @@ export async function renderPicture(map: maplibregl.Map, spec: PictureSpec): Pro
     pins: placed,
     qr,
   });
-  return { canvas, layout, capture, link };
+  return { canvas, layout, capture, link, key };
 }
