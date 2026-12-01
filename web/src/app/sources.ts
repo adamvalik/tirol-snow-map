@@ -5,7 +5,7 @@ import type { StatusFile } from '../../../shared/types.ts';
 import { BIVOUACS } from '../bivouacs.ts';
 import { forecastInfoHtml } from '../forecastAnim.ts';
 import { escapeHtml, formatAge, formatTime } from '../format.ts';
-import { AREA } from '../island.ts';
+import { AREA, inArea } from '../island.ts';
 import { ferrataCount as ferrataRoutes } from '../layers/ferratas.ts';
 import { winterCounts } from '../layers/winter.ts';
 import { forecastFile as forecast } from '../layers/forecast.ts';
@@ -20,7 +20,7 @@ import { $ } from './dom.ts';
 import { feedbackHtml } from './feedback.ts';
 import { icon, type IconName } from './icons.ts';
 import { loadJson } from './data.ts';
-import { onTab } from './layout.ts';
+import { onTab, showTab } from './layout.ts';
 import { history } from './timeline.ts';
 import { setWarning } from './warnings.ts';
 
@@ -78,6 +78,7 @@ function render() {
     (stationsFile && (stationsFile.stale || stationsFile.sources.some((s) => !s.ok))
       ? `Last update could not reach: ${stationsFile.sources.filter((s) => !s.ok).map((s) => s.name).join(', ') || 'the sources'}`
       : null);
+  const onMap = stationsFile ? stationsFile.stations.filter((s) => inArea(s.lon, s.lat)).length : 0;
   const stationBody = stationsFile
     ? stationsFile.sources
         .map(
@@ -86,7 +87,8 @@ function render() {
           ${s.ok ? `Fetched ${formatTime(s.fetchedAt)}, ${s.stationCount} records.` : `Last fetch failed; last success ${formatTime(s.fetchedAt)}.`}</small></p>`,
         )
         .join('') +
-      `<p class="muted">Stations reported by both are merged into one dot. Refreshed three times a day: early morning, after lunch and in the evening;
+      `<p class="muted">Stations reported by both are merged into one dot. ${outsideText(stationsFile.stations.length, onMap)}
+      Refreshed three times a day: early morning, after lunch and in the evening;
       this file is from ${formatTime(stationsFile.generatedAt)} (${formatAge(stationsFile.generatedAt)}).</p>`
     : `<p class="muted">${escapeHtml(stationsLoadError() ?? 'Loading…')}</p>`;
 
@@ -145,7 +147,7 @@ function render() {
     <section class="about-section" aria-labelledby="src-h">
       <div class="about-head"><h2 id="src-h">Where the data comes from</h2><span>${runs}</span></div>
       <div class="data-rows">
-        ${row('stations', 'Weather stations', stationsFile ? `${stationsFile.stations.length} stations, Province of Bolzano and Euregio` : 'Loading', stationBody, { problem: stationProblem })}
+        ${row('stations', 'Weather stations', stationsFile ? `${onMap} stations on the map, Province of Bolzano and Euregio` : 'Loading', stationBody, { problem: stationProblem })}
         ${row('cover', 'Snow from space', coverSub, coverBody, { problem: problem('snow') })}
         ${row('depth', 'Estimated snow depth', depth ? `This app's estimate from ${depth.stationCount} stations` : 'Not available', depthBody, { problem: problem('snow') })}
         ${row('satellite', 'Satellite photo', satSub, satBody, { problem: problem('satellite') })}
@@ -186,6 +188,23 @@ function render() {
     </section>`;
 }
 
+/** The stations the file has beyond the ones on the map, which only feed the snow depth estimate. */
+function outsideText(all: number, onMap: number): string {
+  const outside = all - onMap;
+  return outside > 0 ? `The map shows the ${onMap} inside its area; ${outside} more just outside feed the snow depth estimate near the edges.` : '';
+}
+
+/** Opens About with one row of "Where the data comes from" open and in view, the others closed. */
+export function openAboutRow(id: string) {
+  openRows.clear();
+  openRows.add(id);
+  showTab('about');
+  const summary = $('sources-body').querySelector<HTMLElement>(`[data-row="${id}"] summary`);
+  if (!summary) return;
+  summary.scrollIntoView({ block: 'start' });
+  summary.focus({ preventScroll: true });
+}
+
 /** Loads status.json and draws the About tab each time it is shown. */
 export function setupSources() {
   void loadJson<StatusFile>('status.json').then((s) => {
@@ -204,6 +223,8 @@ export function setupSources() {
     render();
     track('about');
   });
+  // The sidebar's data ages: each opens its own row.
+  for (const b of document.querySelectorAll<HTMLElement>('[data-open-row]')) b.addEventListener('click', () => openAboutRow(b.dataset.openRow!));
   const body = $('sources-body');
   body.addEventListener('click', (e) => {
     const kind = (e.target as HTMLElement).closest<HTMLElement>('[data-feedback]')?.dataset.feedback;

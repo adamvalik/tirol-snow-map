@@ -298,16 +298,24 @@ input[type='range'] {
   font-variant-numeric: tabular-nums;
 }
 
-.ages:hover {
-  background: var(--hover);
-}
-
 .ages .age {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 8px 12px;
   min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+.ages .age:hover {
+  background: var(--hover);
+}
+
+.ages .age:focus-visible {
+  outline-offset: -2px;
 }
 
 .ages .age + .age {
@@ -327,7 +335,8 @@ input[type='range'] {
   white-space: nowrap;
 }
 
-.age.stale {
+.age.stale,
+.ages .age.stale:hover {
   background: var(--stale);
   color: var(--stale-ink);
 }

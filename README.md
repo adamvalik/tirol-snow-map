@@ -23,7 +23,7 @@ Where is there snow in South Tyrol right now, and where will there be? A 3D map 
 - **Read the terrain**: forest, meadow, rock and glacier in their own colours, valley and mountain group names in German and Italian, and a brown dot where a station has no snow.
 - **Share the view**: the link always holds what is on the screen, from camera angle to layers and day.
 
-It works on phones and desktop browsers. After an update, a short *What's new* card says what changed. Something wrong or an idea? Use *Something is wrong* or *Idea* in the app's About tab, or [open an issue](https://github.com/adamvalik/tirol-snow-map/issues/new/choose).
+It works on phones and desktop browsers. The data ages at the top (Stations, Satellite, Forecast) say how old each source is; on wider screens a click on one opens where it comes from in the About tab. After an update, a short *What's new* card says what changed. Something wrong or an idea? Use *Something is wrong* or *Idea* in the app's About tab, or [open an issue](https://github.com/adamvalik/tirol-snow-map/issues/new/choose).
 
 ## Status
 
