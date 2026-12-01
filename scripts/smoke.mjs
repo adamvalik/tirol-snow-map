@@ -46,6 +46,12 @@ async function pictureCheck(page, opener, formats, shot) {
       const m = window.__snowmap.map;
       return JSON.stringify([m.getContainer().getAttribute('style') || null, m.getPixelRatio(), m.getZoom().toFixed(3), m.getMinZoom()]);
     });
+  // Start from a still camera, as the capture does: it waits for a move to end (the flight to a
+  // new track, to the position from "Where am I") and puts back the camera that move ended at.
+  const still = () => page.waitForFunction(() => !window.__snowmap.map.isMoving(), null, { timeout: 60_000, polling: 250 });
+  await still();
+  await page.waitForTimeout(1000);
+  await still();
   const before = await mapState();
   await page.click(opener);
   const parts = [];
