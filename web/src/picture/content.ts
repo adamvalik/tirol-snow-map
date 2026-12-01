@@ -202,6 +202,8 @@ export async function viewPicture(c: PictureChoices, map: maplibregl.Map, select
   const title = viewTitle(summitsData.summits, [middle.lng, middle.lat], middle.distanceTo(near), map.getZoom());
   const snowLayer = layers.some((k) => ['snow', 'cover'].includes(k));
   const cover = shownSnow()?.cover;
+  // A legend only for a layer with something on the map: snow from space needs a satellite day.
+  const legend = kind === 'cover' && !cover?.available ? null : kind;
   const content: PictureContent = {
     kind: 'view',
     title: c.title ?? title,
@@ -209,7 +211,7 @@ export async function viewPicture(c: PictureChoices, map: maplibregl.Map, select
     numbers: number ? [number] : [],
     profile: false,
     passLine: null,
-    legend: !!kind,
+    legend: !!legend,
     credits: pictureCredits({ layers, sensor: snowLayer && cover?.available ? cover.sensor : null }),
     qr: c.qr,
   };
@@ -222,7 +224,7 @@ export async function viewPicture(c: PictureChoices, map: maplibregl.Map, select
       track: null,
       keepCamera: true,
       viewWidth: c.viewWidth,
-      legend: kind,
+      legend,
       pins: selected ? [{ lngLat: selected, label: null }] : [],
     },
   };
