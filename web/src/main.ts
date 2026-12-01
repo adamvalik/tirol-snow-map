@@ -26,6 +26,7 @@ import { edgeStyle, terrainExaggeration } from './layers/terrain.ts';
 import type { App } from './layers/types.ts';
 import { createMap, DEFAULT_VIEW } from './map.ts';
 import { onNearLoaded } from './nearFirst.ts';
+import type { CaptureRequest } from './picture/capture.ts';
 import { parseHash } from './viewState.ts';
 
 // Tells the inline script in index.html that the app's code runs (it shows the start screen otherwise).
@@ -125,7 +126,14 @@ function start() {
     document.body.dataset.mapReadyMs = String(Math.round(performance.now()));
     markStarted();
   });
-  Object.assign(window, { __snowmap: { map, gpx: { load: loadGpxText, loadFile: loadGpxFile, remove: removeGpx, fly: flyToGpx, track: gpxTrack, snow: gpxSnow } } });
+  Object.assign(window, {
+    __snowmap: {
+      map,
+      gpx: { load: loadGpxText, loadFile: loadGpxFile, remove: removeGpx, fly: flyToGpx, track: gpxTrack, snow: gpxSnow },
+      // The share picture's capture, loaded on first use (picture/capture.ts).
+      picture: { capture: async (req: CaptureRequest) => (await import('./picture/capture.ts')).capturePicture(map, req) },
+    },
+  });
 
   const onBasemapError = setupBasemapRetry(map);
   map.on('error', (e: maplibregl.ErrorEvent & { sourceId?: string }) => {

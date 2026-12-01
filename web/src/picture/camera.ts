@@ -77,6 +77,17 @@ export function fitStep(p: Placement, box: ScreenBox, zoom: number, maxZoom: num
 }
 
 /**
+ * How far a placement is from filling the free box: the size off by a factor (none past the zoom
+ * limit, where the track may stay smaller) plus the centre off by a share of the box.
+ */
+export function fitError(p: Placement, box: ScreenBox, zoom: number, maxZoom: number): number {
+  const dx = (p.bb.l + p.bb.r - box.l - box.r) / 2 / (box.r - box.l);
+  const dy = (p.bb.t + p.bb.b - box.t - box.b) / 2 / (box.b - box.t);
+  const size = p.scale > 1 && zoom >= maxZoom - 0.01 ? 0 : Math.abs(Math.log2(p.scale));
+  return size + Math.abs(dx) + Math.abs(dy);
+}
+
+/**
  * Share of the points the terrain hides from the camera: a straight ray from the camera to the
  * point (5 m above the ground, where the line is drawn) passes more than 20 m under the ground at
  * one of 64 samples. Over a few kilometres a straight line in lon, lat and metres is the ray.
