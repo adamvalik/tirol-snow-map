@@ -139,11 +139,12 @@
         <button class="icon-btn" type="button" data-share aria-label="Share this view" title="Share this view"><i data-icon="share-network" data-size="20"></i></button>
       </header>
 
-      <button id="data-age" class="ages" type="button" data-open-about aria-label="Data age. Open About the data">
-        <span class="age" data-age="stations"><span class="age-name"><i data-icon="thermometer-simple" data-size="14"></i>Stations</span><span class="age-value"></span></span>
-        <span class="age" data-age="satellite"><span class="age-name"><i data-icon="planet" data-size="14"></i>Satellite</span><span class="age-value"></span></span>
-        <span class="age" data-age="forecast"><span class="age-name"><i data-icon="cloud-snow" data-size="14"></i>Forecast</span><span class="age-value"></span></span>
-      </button>
+      <!-- Each age opens its own row under About, "Where the data comes from". -->
+      <div id="data-age" class="ages" role="group" aria-label="Data age">
+        <button class="age" type="button" data-age="stations" data-open-row="stations"><span class="age-name"><i data-icon="thermometer-simple" data-size="14"></i>Stations</span><span class="age-value"></span></button>
+        <button class="age" type="button" data-age="satellite" data-open-row="cover"><span class="age-name"><i data-icon="planet" data-size="14"></i>Satellite</span><span class="age-value"></span></button>
+        <button class="age" type="button" data-age="forecast" data-open-row="forecast"><span class="age-name"><i data-icon="cloud-snow" data-size="14"></i>Forecast</span><span class="age-value"></span></button>
+      </div>
 
       <!-- Phones: the timeline sits here, at the top of the sheet; wider screens move it out (below). -->
       <div id="sheet-time" class="sheet-time">

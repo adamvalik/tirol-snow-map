@@ -20,7 +20,7 @@ import { $ } from './dom.ts';
 import { feedbackHtml } from './feedback.ts';
 import { icon, type IconName } from './icons.ts';
 import { loadJson } from './data.ts';
-import { onTab } from './layout.ts';
+import { onTab, showTab } from './layout.ts';
 import { history } from './timeline.ts';
 import { setWarning } from './warnings.ts';
 
@@ -186,6 +186,17 @@ function render() {
     </section>`;
 }
 
+/** Opens About with one row of "Where the data comes from" open and in view, the others closed. */
+export function openAboutRow(id: string) {
+  openRows.clear();
+  openRows.add(id);
+  showTab('about');
+  const summary = $('sources-body').querySelector<HTMLElement>(`[data-row="${id}"] summary`);
+  if (!summary) return;
+  summary.scrollIntoView({ block: 'start' });
+  summary.focus({ preventScroll: true });
+}
+
 /** Loads status.json and draws the About tab each time it is shown. */
 export function setupSources() {
   void loadJson<StatusFile>('status.json').then((s) => {
@@ -204,6 +215,8 @@ export function setupSources() {
     render();
     track('about');
   });
+  // The sidebar's data ages: each opens its own row.
+  for (const b of document.querySelectorAll<HTMLElement>('[data-open-row]')) b.addEventListener('click', () => openAboutRow(b.dataset.openRow!));
   const body = $('sources-body');
   body.addEventListener('click', (e) => {
     const kind = (e.target as HTMLElement).closest<HTMLElement>('[data-feedback]')?.dataset.feedback;

@@ -147,7 +147,7 @@ for (const profile of profiles) {
   // The status line, read now: the shared-link check below opens a second tab, which sends this page
   // to the background, where Chromium stops the animation frames Playwright's lookups wait on.
   const stationsText = await page.evaluate(
-    () => `stations: ${document.getElementById('stations-count').textContent}, data age: ${document.getElementById('data-age').getAttribute('aria-label')}`,
+    () => `stations: ${document.getElementById('stations-count').textContent}, data age: ${[...document.querySelectorAll('#data-age .age')].map((b) => b.getAttribute('aria-label')).join('; ')}`,
   );
   // V3 (desktop): the timeline (a past day, forecast playback), and a shared link that restores the view.
   let v3 = '';
