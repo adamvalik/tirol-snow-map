@@ -2,7 +2,8 @@
 // and reports time to first rendered map, console errors and warnings, and a rough frame rate while rotating;
 // on desktop also the day slider, forecast playback, the via ferrata and winter sports layers (drawn
 // with one terrain texture per tile), a shared link
-// and "Where am I".
+// and "Where am I"; and the share picture: every format on desktop, a track picture, one on the
+// phone, each at its exact size, with the map put back afterwards.
 //
 //   npm run build && node scripts/smoke.mjs [--out <screenshot dir>]
 //
@@ -27,6 +28,69 @@ const SHOT_TIMEOUT_MS = 120_000;
 // (a frame of the 3D map, the place's skyline), so a panel that opened at once was seen after the
 // old 5 s. Checked every 250 ms rather than once a frame (Playwright's default), as frames are slow.
 const PANEL_WAIT = { timeout: 20_000, polling: 250 };
+// A share picture resizes the map and loads its tiles at the new size; in software GL a track
+// picture took up to a minute. The capture gives up by itself after 60 s per wait.
+const PICTURE_WAIT_MS = 240_000;
+/** The share picture formats and their sizes (web/src/picture/layout.ts, FORMATS). */
+const PICTURE_SIZES = { portrait: [1080, 1440], story: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
+/** A JPEG this small is a blank or half-drawn picture; the mock-ups are 150–370 KB. */
+const PICTURE_MIN_KB = 60;
+
+/**
+ * The share picture sheet: opened with `opener`, a picture for each format, checked for its size
+ * and weight; then closed, and the map must be as it was. Returns the report and whether all passed.
+ */
+async function pictureCheck(page, opener, formats, shot) {
+  const mapState = () =>
+    page.evaluate(() => {
+      const m = window.__snowmap.map;
+      return JSON.stringify([m.getContainer().getAttribute('style') || null, m.getPixelRatio(), m.getZoom().toFixed(3), m.getMinZoom()]);
+    });
+  const before = await mapState();
+  await page.click(opener);
+  const parts = [];
+  let ok = true;
+  for (const [i, format] of formats.entries()) {
+    // A format chip starts a new picture at once (the preview turns to "loading" in the click).
+    if (i) await page.click(`.picture-sheet [data-format="${format}"]`);
+    const t0 = Date.now();
+    const state = await page
+      .waitForFunction(
+        () => {
+          const s = document.querySelector('.ps-preview')?.dataset.state;
+          return s === 'ready' || s === 'error' ? s : null;
+        },
+        null,
+        { timeout: PICTURE_WAIT_MS, polling: 500 },
+      )
+      .then((h) => h.jsonValue(), () => 'timeout');
+    if (state !== 'ready') {
+      ok = false;
+      const status = await page.textContent('.ps-status').catch(() => '');
+      parts.push(`${format} FAILED (${state}${status ? `: ${status.trim()}` : ''})`);
+      continue;
+    }
+    const pic = await page.evaluate(async () => {
+      const img = document.querySelector('.ps-preview img');
+      await img.decode();
+      const blob = await (await fetch(img.src)).blob();
+      return { w: img.naturalWidth, h: img.naturalHeight, kb: Math.round(blob.size / 1024), type: blob.type };
+    });
+    const [w, h] = PICTURE_SIZES[format];
+    const good = pic.w === w && pic.h === h && pic.type === 'image/jpeg' && pic.kb >= PICTURE_MIN_KB;
+    if (!good) ok = false;
+    parts.push(`${format} ${pic.w}×${pic.h} ${pic.kb} KB ${Math.round((Date.now() - t0) / 1000)} s${good ? '' : ' FAILED'}`);
+    if (i === 0 && shot) await page.screenshot({ path: shot, timeout: SHOT_TIMEOUT_MS });
+  }
+  await page.keyboard.press('Escape');
+  const closed = (await page.$('.picture-sheet')) === null;
+  const after = await mapState();
+  if (!closed || after !== before) {
+    ok = false;
+    parts.push(`map not put back (${before} -> ${after}${closed ? '' : ', sheet still open'})`);
+  }
+  return { text: parts.join(', '), ok };
+}
 
 const server = await preview({ preview: { port: 4174, strictPort: true }, logLevel: 'silent' });
 const url = 'http://localhost:4174/';
@@ -152,6 +216,8 @@ for (const profile of profiles) {
   // V3 (desktop): the timeline (a past day, forecast playback), and a shared link that restores the view.
   let v3 = '';
   let v3Failed = false;
+  let picture = '';
+  let pictureFailed = false;
   if (profile.name === 'desktop') {
     await page.keyboard.press('Escape');
     const dayOk = await page.evaluate(async () => {
@@ -288,6 +354,25 @@ for (const profile of profiles) {
       );
     v3 = `timeline day ${dayOk}, forecast animation ${forecastAnim}, via ferratas ${ferrata}, winter sports ${winter}, draped layers ${drape}, shared link ${linkOk ? 'OK' : `FAILED (${hash} -> ${JSON.stringify(restored)})`}, where am I ${locate}`;
     if (dayOk === 'FAILED' || forecastAnim === 'FAILED' || ferrata !== 'OK' || winter !== 'OK' || drape !== 'OK' || !linkOk || locate !== 'OK') v3Failed = true;
+
+    // Share picture: every format of the view from the share button, then a track picture from
+    // the track panel.
+    const views = await pictureCheck(page, '.brand [data-share]', Object.keys(PICTURE_SIZES), path.join(outDir, 'desktop-picture.png'));
+    await page.evaluate(async (text) => {
+      await window.__snowmap.gpx.load(text, 'tour.gpx');
+    }, await readFile('fixtures/gpx/track-ele.gpx', 'utf8'));
+    const trackPanel = await page.waitForSelector('[data-picture="track"]', { timeout: 20_000 }).then(() => true, () => false);
+    const tracks = trackPanel ? await pictureCheck(page, '[data-picture="track"]', ['portrait'], path.join(outDir, 'desktop-picture-track.png')) : { text: 'FAILED (no "Picture of this track")', ok: false };
+    await page.evaluate(() => window.__snowmap.gpx.remove());
+    picture = `view ${views.text}; track ${tracks.text}`;
+    if (!views.ok || !tracks.ok) pictureFailed = true;
+  }
+
+  // The phone's share picture: the sheet over the whole screen, from the round share button.
+  if (profile.name === 'phone') {
+    const phonePicture = await pictureCheck(page, '.map-buttons [data-share]', ['portrait'], path.join(outDir, 'phone-picture.png'));
+    picture = `view ${phonePicture.text}`;
+    if (!phonePicture.ok) pictureFailed = true;
   }
 
   // Without WebGL 2 the map cannot start: the start screen says so instead of an empty page (#70).
@@ -315,9 +400,13 @@ for (const profile of profiles) {
   );
   console.log(`  ${stationsText}`);
   if (v3) console.log(`  ${v3}, start screen without WebGL ${startScreen}`);
+  console.log(`  share picture: ${picture}`);
   console.log(`  external hosts: ${[...external].sort().join(', ')}`);
   console.log(`  console errors: ${errors.length ? errors.join(' | ') : 'none'}`);
-  console.log(`  console warnings: ${warnings.length ? [...new Set(warnings)].join(' | ') : 'none'}`);
+  // Reading a frame back for the share picture makes software GL log "GPU stall due to ReadPixels":
+  // a note about speed from the driver, not about the app.
+  const listed = [...new Set(warnings)].filter((w) => !/GL Driver Message .*GPU stall due to ReadPixels/.test(w));
+  console.log(`  console warnings: ${listed.length ? listed.join(' | ') : 'none'}`);
   const mapErrors = warnings.filter((w) => w.startsWith('Map error:'));
   const allowed = ['tiles.mapterhorn.com', 'api.open-meteo.com'];
   const disallowed = [...external].filter((h) => !allowed.includes(h));
@@ -328,6 +417,7 @@ for (const profile of profiles) {
     !(forecastOk || rateLimited) && 'forecast panel',
     !stationOk && 'station panel',
     v3Failed && 'desktop checks (timeline, ferratas, shared link, where am I, start screen)',
+    pictureFailed && 'share picture',
     disallowed.length && 'disallowed hosts',
     readyMs > readyLimitMs && `map ready > ${readyLimitMs} ms`,
   ].filter(Boolean);
