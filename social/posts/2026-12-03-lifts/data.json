@@ -20,6 +20,12 @@
    "line": "opening day"
   },
   {
+   "place": "seiseralm",
+   "name": "Seiser Alm",
+   "head": "Fri 4 Dec",
+   "line": "opening day"
+  },
+  {
    "place": "ritten",
    "name": "Rittner Horn",
    "head": "Sat 5 Dec",
@@ -27,5 +33,5 @@
   }
  ],
  "source": "Opening dates from the ski areas, as of 1 Dec. Check before you go.",
- "seconds": 16.2
+ "seconds": 19.6
 }
