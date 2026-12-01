@@ -102,7 +102,7 @@ The snow from space is a composite: each 250 m cell shows the newest pass that s
 
 The words follow the app's rules: they say what was seen from space and when, never whether the snow is good, enough or safe. The date of the data is always on the picture, as the range or as the "no clear view" span. Avalanches appear only as "Not for avalanche decisions" in the credits; a picture cannot carry a link, so it carries no avalanche content at all, no danger level and no slope angle.
 
-**What #31 builds for this.** `gpxSnow()` has to give the view age per point; the shares per pass date follow from it, and the profile needs it per point anyway. The exact shape:
+**What is built for this** (#131, Dec 1). `gpxSnow()` gives the view age per point; the shares per pass date follow from it, and the profile needs it per point anyway. The track panel's snow card and profile use them already: `snowPasses` and `snowSeenText` in `web/src/snow.ts` give the range and the pass line in the panel's words. The shape:
 
 ```ts
 // web/src/snow.ts
@@ -128,7 +128,7 @@ export interface SnowAlong {
 }
 ```
 
-The picture's texts come from a pure function in the layout code, `snowDating({ states: along.points, ages: along.ages, date: along.date, tourDay }) → { snow, line }`, with a unit test for each row of the table. `scripts/share-mockups.mjs` has a version of it to start from. The composite's oldest pass for the "no clear view" case is the last entry of `SnowFile.cover.composite`.
+The picture's texts come from a pure function in the layout code, `snowDating({ states: along.points, ages: along.ages, date: along.date, tourDay }) → { snow, line }`, with a unit test for each row of the table, built on `snowPasses` (#31); it adds "the tour day" and the picture's own wording. `scripts/share-mockups.mjs` has a version of it to start from. The composite's oldest pass for the "no clear view" case is the last entry of `SnowFile.cover.composite`.
 
 **View picture** (no track):
 
