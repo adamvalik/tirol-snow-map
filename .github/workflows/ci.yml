@@ -7,11 +7,21 @@
 #
 # Two jobs run side by side: `check` (tests, typecheck, release check; about a minute) and `smoke`
 # (build and the browser smoke test). Both are required checks on main.
+#
+# The smoke test makes one share picture on every pull request. The whole set (every format, a track
+# picture, the phone; a few minutes in software WebGL) runs for pull requests into main (a release),
+# for pull requests that change the picture code or what the capture depends on, and by hand with
+# "share_pictures".
 name: CI
 
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      share_pictures:
+        description: Make every share picture in the smoke test (a few minutes)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,7 +54,9 @@ jobs:
     # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.56 cannot install its browser on.
     # Move to ubuntu-latest again with a Playwright release that supports it.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # With every share picture the smoke test takes about ten minutes in software WebGL; the room
+    # above that lets a slow run finish and report rather than be cut off.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -79,8 +91,32 @@ jobs:
       - name: Install Chromium's system libraries
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
+      # Every share picture for a release, for a change to the picture code or what the capture
+      # depends on, or when asked; one picture otherwise. If the base cannot be fetched, every one.
+      - name: Which share pictures
+        id: pictures
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          ASKED: ${{ inputs.share_pictures }}
+        run: |
+          mode=one
+          if [ "$ASKED" = true ] || [ "$BASE_REF" = main ]; then
+            mode=all
+          elif [ -n "$BASE_SHA" ]; then
+            if git fetch --quiet --depth=1 origin "$BASE_SHA"; then
+              if git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(web/src/picture/|web/src/app/share\.ts|web/src/gpx\.ts|web/src/layers/gpx\.ts|web/src/map\.ts|scripts/smoke\.mjs|package\.json)'; then
+                mode=all
+              fi
+            else
+              mode=all
+            fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Share pictures in the smoke test: $mode" >> "$GITHUB_STEP_SUMMARY"
       - name: Smoke test
         env:
+          SMOKE_PICTURES: ${{ steps.pictures.outputs.mode }}
           # Runners render WebGL in software and fetch terrain tiles cold, so load time varies a lot.
           # The time is printed but only gated at the 90 s the test waits anyway; 5 s is the target
           # on real hardware (the default when run locally).

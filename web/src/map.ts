@@ -6,6 +6,7 @@ import { type EdgeStyle, elevationTiles, FLOOR_COLOR, FLOOR_M, OUTSIDE_SOURCE, o
 import { watchZoom } from './nearFirst.ts';
 import { counted } from './tileCount.ts';
 import { DEFAULT_SKY, hillshadePaint } from './sun.ts';
+import { DEFAULT_EXAGGERATION } from './viewState.ts';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 locates its worker relative to its own module URL, which a bundler cannot follow;
 // let Vite bundle the worker and hand MapLibre the resulting URL.
@@ -25,7 +26,6 @@ export const DEM_SOURCES = ['terrain', 'dem'];
 /** Mapterhorn serves tiles up to z15; z16 returns 404. */
 const DEM_MAX_ZOOM = 15;
 
-export const DEFAULT_EXAGGERATION = 1;
 /** Opening view: Bolzano, tilted, looking north-north-east up the Eisack valley towards the Dolomites. */
 export const DEFAULT_VIEW = { center: [11.354, 46.498] as [number, number], zoom: 10.4, pitch: 60, bearing: 0 };
 /** South Tyrol with a margin; keeps tile requests to the region. */

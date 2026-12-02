@@ -20,6 +20,14 @@ export interface GpxTrack {
    * elevation on all of its points or on none.
    */
   lines: number[][][];
+  /**
+   * When the recording started: the first valid <time> of a track or route point, as an ISO
+   * string; null when the points carry none. The file's own <metadata><time> is not used: route
+   * planners put the export time there, which is not the day of the tour.
+   */
+  time: string | null;
+  /** The activity as the file names it (<type>, e.g. "hiking"); null when it has none. */
+  activity: string | null;
 }
 
 /** Elevation on every point of every line. */
@@ -81,7 +89,61 @@ export function parseGpx(text: string, parse: XmlParser = browserParser): GpxTra
   const named = (kind === 'track' ? trks : rtes).map((e) => childText(e, 'name')).find((n) => n !== null);
   // GPX 1.0 puts the file's name directly under <gpx>.
   const name = named ?? (metadata ? childText(metadata, 'name') : null) ?? childText(root, 'name');
-  return { name: name ?? null, kind, lines };
+  const owners = kind === 'track' ? trks : rtes;
+  const pts =
+    kind === 'track'
+      ? trks.flatMap((t) => children(t, 'trkseg').flatMap((s) => children(s, 'trkpt')))
+      : rtes.flatMap((r) => children(r, 'rtept'));
+  const activity = owners.map((e) => childText(e, 'type')).find((x) => x !== null) ?? null;
+  return { name: name ?? null, kind, lines, time: firstTime(pts), activity };
+}
+
+/** The first point time that is a real date, as an ISO string; null when there is none. */
+function firstTime(points: Element[]): string | null {
+  for (const p of points) {
+    const t = childText(p, 'time');
+    if (t === null) continue;
+    const ms = Date.parse(t);
+    if (Number.isFinite(ms)) return new Date(ms).toISOString();
+  }
+  return null;
+}
+
+/** The lines without their first `m` metres; a line is cut where the distance runs out, all coordinates interpolated. */
+function trimStart(lines: readonly (readonly number[])[][], m: number): number[][][] {
+  const out: number[][][] = [];
+  let left = m;
+  for (const line of lines) {
+    if (left <= 0) {
+      out.push(line.map((p) => [...p]));
+      continue;
+    }
+    for (let i = 1; i < line.length; i++) {
+      const d = distanceM(line[i - 1], line[i]);
+      if (d < left) {
+        left -= d;
+        continue;
+      }
+      const f = d ? left / d : 0;
+      const cut = line[i - 1].map((v, k) => v + (line[i][k] - v) * f);
+      left = 0;
+      const rest = [cut, ...line.slice(i).map((p) => [...p])];
+      if (rest.length >= 2) out.push(rest);
+      break;
+    }
+  }
+  return out;
+}
+
+/**
+ * "Hide start and end" on a share picture: the track without its first and last `m` metres, as
+ * Strava's privacy zones do. A short track loses at most a quarter at each end.
+ */
+export function trimEnds(lines: readonly (readonly number[])[][], m = 300): number[][][] {
+  const total = lines.reduce((s, l) => s + lineLengthM(l), 0);
+  const cut = Math.min(m, total / 4);
+  const reversed = (ls: readonly (readonly number[])[][]): number[][][] => [...ls].reverse().map((l) => [...l].reverse().map((p) => [...p]));
+  return reversed(trimStart(reversed(trimStart(lines, cut)), cut));
 }
 
 /** Distances in metres, elevations in metres above sea level; elevation numbers are null without elevation. */

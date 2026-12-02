@@ -2,7 +2,8 @@
 import { $ } from '../app/dom.ts';
 import { isOn } from '../app/switches.ts';
 import { type EdgeStyle, setEdgeStyle } from '../island.ts';
-import { DEFAULT_EXAGGERATION, DEM_SOURCES, MAPTERHORN_TILES } from '../map.ts';
+import { DEM_SOURCES, MAPTERHORN_TILES } from '../map.ts';
+import { DEFAULT_EXAGGERATION } from '../viewState.ts';
 import type { App, LayerModule } from './types.ts';
 
 let app: App;

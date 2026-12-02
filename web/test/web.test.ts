@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CABIN_COLORS, cabinBearing, cabinBlocks, cabinGeoJson } from '../src/cabins.ts';
 import { Favourites } from '../src/favourites.ts';
@@ -6,7 +7,7 @@ import { snowColor, SNOW_CLASSES, NO_SNOW_SENSOR_COLOR } from '../src/colors.ts'
 import { forecastUrl } from '../src/forecast.ts';
 import { compass, fmtChange, formatAge, formatTimeShort, weatherText } from '../src/format.ts';
 import { type PointSnow, routeSnow, routeSnowPoints, snowPasses, snowSeenText } from '../src/snow.ts';
-import { parseHash, toHash, type ViewState } from '../src/viewState.ts';
+import { DEFAULT_EXAGGERATION, DEFAULT_LAYERS, LAYER_KEYS, parseHash, pictureHash, toHash, type ViewState } from '../src/viewState.ts';
 import { aerialLifts, fullProps, highestPoint as winterTop, inView, LIFT_COLOR, liftEnds, lineWidth, slopeColor, UNKNOWN_SLOPE_COLOR, winterColor, winterHtml, winterSub, winterTitle, type WinterFeature } from '../src/winter.ts';
 
 describe('forecastUrl', () => {
@@ -80,6 +81,34 @@ describe('view link', () => {
     expect(parseHash('')).toEqual({});
     // An empty layer list is a valid choice: everything off.
     expect(parseHash('#layers=').layers).toEqual([]);
+  });
+
+  it('keeps the defaults in step with the switches and the slider in index.html', () => {
+    const html = readFileSync('web/index.html', 'utf8');
+    const checked = LAYER_KEYS.filter((k) => new RegExp(`id="toggle-${k}"[^>]*checked`).test(html));
+    expect(checked).toEqual([...DEFAULT_LAYERS]);
+    expect(html).toMatch(new RegExp(`id="exaggeration"[^>]*value="${DEFAULT_EXAGGERATION}"`));
+  });
+
+  it('writes a short picture link that opens the same view', () => {
+    const hash = pictureHash(view);
+    // Forecast on, the default basemap, labels, hillshade and relief left out as off.
+    expect(hash).toBe('#map=10.40/46.4700/11.3540/340/60&x=1.5&l=forecast,-basemap,-labels,-hillshade,-relief&day=2026-10-18&f=5&sun=2026-10-21T06:30Z&s');
+    expect(parseHash(hash)).toEqual({ ...view, bearing: 340, layers: ['snow', 'stations', 'forecast'] });
+  });
+
+  it('leaves out the defaults in a picture link', () => {
+    const plain = { ...view, exaggeration: DEFAULT_EXAGGERATION, layers: [...DEFAULT_LAYERS], day: null, frame: null, sun: null };
+    expect(pictureHash(plain)).toBe('#map=10.40/46.4700/11.3540/340/60&s');
+    expect(parseHash(pictureHash(plain)).layers).toBeUndefined();
+    const story = { ...plain, layers: DEFAULT_LAYERS.filter((k) => k !== 'stations').concat('forecast') };
+    expect(pictureHash(story)).toBe('#map=10.40/46.4700/11.3540/340/60&l=forecast,-stations&s');
+    expect(parseHash('#l=forecast,-stations').layers).toEqual(['snow', 'forecast', 'basemap', 'labels', 'hillshade', 'relief']);
+  });
+
+  it('reads the absolute layer list when a link has both forms, and ignores unknown names', () => {
+    expect(parseHash('#layers=snow&l=forecast').layers).toEqual(['snow']);
+    expect(parseHash('#l=bogus,-nothing,-').layers).toEqual([...DEFAULT_LAYERS]);
   });
 });
 
