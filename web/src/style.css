@@ -298,16 +298,24 @@ input[type='range'] {
   font-variant-numeric: tabular-nums;
 }
 
-.ages:hover {
-  background: var(--hover);
-}
-
 .ages .age {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 8px 12px;
   min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+.ages .age:hover {
+  background: var(--hover);
+}
+
+.ages .age:focus-visible {
+  outline-offset: -2px;
 }
 
 .ages .age + .age {
@@ -327,7 +335,8 @@ input[type='range'] {
   white-space: nowrap;
 }
 
-.age.stale {
+.age.stale,
+.ages .age.stale:hover {
   background: var(--stale);
   color: var(--stale-ink);
 }
@@ -1628,6 +1637,11 @@ details[open] > .act .caret {
   font-weight: 600;
 }
 
+.profile-keys {
+  display: inline-flex;
+  gap: 10px;
+}
+
 .profile-key {
   display: inline-flex;
   align-items: center;
@@ -1639,6 +1653,11 @@ details[open] > .act .caret {
   height: 4px;
   border-radius: 2px;
   background: #3182bd;
+}
+
+/* Same opacity as EARLIER_PASS_OPACITY in app/track.ts. */
+.profile-key.earlier i {
+  opacity: 0.55;
 }
 
 .profile svg {
@@ -1653,7 +1672,13 @@ details[open] > .act .caret {
 
 .track-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+/* "Picture of this track" on a row of its own, above the file buttons. */
+.track-buttons [data-picture] {
+  flex-basis: 100%;
 }
 
 .track-buttons .btn {
@@ -2057,6 +2082,61 @@ details[open] > .act .caret {
   background: var(--ink);
   color: #fff;
   font-weight: 600;
+}
+
+/* --- Home screen hint on phones (app/install.ts) ------------------------------ */
+
+.install-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+.install-card {
+  margin-top: 12px;
+}
+
+.install-about {
+  padding: 10px 6px 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.install-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--on);
+  color: var(--accent);
+}
+
+.install-text {
+  flex: 1;
+  padding-top: 5px;
+}
+
+.install-text strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.install-text .link-btn {
+  font-size: inherit;
+}
+
+.install-hint .icon-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-top: -1px;
+  color: var(--muted);
 }
 
 /* --- Timeline ---------------------------------------------------------------- */
@@ -2546,6 +2626,161 @@ details[open] > .act .caret {
   box-sizing: border-box;
 }
 
+/* --- Loading: the page's shape before the data (#112) ------------------------ */
+
+/* Grey placeholders with a slow shine, where the data ages, the day and the days will be. */
+@keyframes shine {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.skeleton,
+.age-value:empty::before,
+.tl-date:empty::before,
+.play-btn:empty {
+  background: linear-gradient(90deg, var(--line) 30%, var(--hover) 50%, var(--line) 70%) 0 0 / 200% 100% var(--line);
+  animation: shine 1.6s linear infinite;
+}
+
+.age-value:empty::before,
+.tl-date:empty::before {
+  content: '';
+  display: inline-block;
+  height: 0.85em;
+  border-radius: 4px;
+  vertical-align: -0.05em;
+}
+
+.age-value:empty::before {
+  width: 3.2em;
+}
+
+.tl-date:empty::before {
+  width: 6.5em;
+}
+
+.play-btn:empty {
+  cursor: default;
+}
+
+.days .day.skeleton {
+  pointer-events: none;
+}
+
+/* Over the map while the first view loads, with a progress bar (app/mapLoading.ts): in the middle
+   until the terrain in front is in, then small at the side, where the forecast chip goes. */
+.map-loading {
+  position: fixed;
+  inset: 0 0 0 360px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.map-loading.done {
+  opacity: 0;
+}
+
+.map-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 12px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.map-progress {
+  width: 160px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+/* Before the first tile is asked for, the empty track shines. */
+.map-progress[aria-valuenow='0'] {
+  background: linear-gradient(90deg, var(--line) 30%, var(--hover) 50%, var(--line) 70%) 0 0 / 200% 100% var(--line);
+  animation: shine 1.6s linear infinite;
+}
+
+.map-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left;
+  transition: transform 0.4s ease-out;
+}
+
+.map-loading.aside {
+  inset: auto 36px calc(var(--timeline-h, 70px) + 32px) auto;
+}
+
+.map-loading.aside .map-loading-card {
+  flex-direction: row;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  font-size: 13px;
+}
+
+.map-loading.aside .map-progress {
+  width: 64px;
+  height: 3px;
+}
+
+/* The timeline starts in the phone sheet (index.html); on wider screens it is moved out before the
+   first paint, and this keeps it from showing in the sidebar if the page paints sooner. */
+@media (min-width: 701px) {
+  .sheet-time {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Above the sheet, in the open part of the map. */
+  .map-loading {
+    inset: 0;
+    align-items: flex-start;
+    padding-top: 36vh;
+  }
+
+  /* Under the name pill. */
+  .map-loading.aside {
+    inset: calc(84px + env(safe-area-inset-top)) auto auto 12px;
+    padding-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .age-value:empty::before,
+  .tl-date:empty::before,
+  .play-btn:empty,
+  .map-progress[aria-valuenow='0'] {
+    animation: none;
+  }
+
+  .map-loading,
+  .map-progress-fill {
+    transition: none;
+  }
+}
+
 /* --- Phones: a bottom sheet -------------------------------------------------- */
 
 @media (max-width: 700px) {
@@ -2990,5 +3225,280 @@ details[open] > .act .caret {
 
   .fc-row {
     grid-template-columns: 50px 18px minmax(0, 1fr) 60px 70px;
+  }
+}
+
+/* --- Share picture sheet (picture/sheet.ts) ---------------------------------- */
+
+/* Opaque and over everything: the map is resized behind it for the capture. */
+.picture-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--map-bg);
+}
+
+.picture-sheet[hidden] {
+  display: none;
+}
+
+/* Toasts stay above the sheet: "Picture shared. Link copied…" */
+.picture-open .toast {
+  z-index: 8;
+}
+
+.ps-panel {
+  width: min(1040px, 100%);
+  max-height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.ps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 6px 18px;
+}
+
+.ps-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ps-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  padding: 4px 18px 16px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ps-preview {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  height: min(70vh, 720px);
+  min-height: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.ps-preview img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  transition: opacity 0.2s;
+}
+
+.ps-preview img:not([src]) {
+  display: none;
+}
+
+.ps-preview[data-state='loading'] img,
+.ps-preview[data-state='error'] img {
+  opacity: 0.4;
+}
+
+.ps-status {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+  text-align: center;
+}
+
+.ps-preview[data-state='ready'] .ps-status {
+  display: none;
+}
+
+.ps-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ps-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ps-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.ps-chip[aria-checked='true'] {
+  border-color: var(--on-line);
+  background: var(--on);
+  color: var(--accent-ink);
+}
+
+.ps-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ps-field input {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.ps-adjust {
+  align-self: flex-start;
+}
+
+.ps-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ps-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.btn.ps-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn.ps-primary:hover {
+  background: var(--accent-ink);
+  color: #fff;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* "Adjust view": only the map, the picture's outline and the bar. */
+body.picture-adjusting > :not(#map, .ps-outline, .ps-adjust-bar, script) {
+  visibility: hidden;
+}
+
+/* The map itself has the picture's shape (picture/sheet.ts, adjust); dark around it. */
+body.picture-adjusting {
+  background: #0c1622;
+}
+
+.ps-outline {
+  position: fixed;
+  z-index: 7;
+  pointer-events: none;
+  border: 2px solid #fff;
+  border-radius: 2px;
+}
+
+.ps-adjust-bar {
+  position: fixed;
+  z-index: 8;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 16px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .picture-sheet {
+    padding: 0;
+    place-items: stretch;
+  }
+
+  .ps-panel {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .ps-head {
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+
+  .ps-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 0 16px 16px;
+  }
+
+  .ps-preview {
+    height: 46vh;
+    padding: 8px;
+  }
+
+  .ps-foot {
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .ps-foot .btn {
+    flex: 1;
+    padding: 0 10px;
+  }
+
+  .ps-adjust-bar span {
+    display: none;
   }
 }

@@ -4,6 +4,14 @@
 //
 // `map` is zoom/lat/lon/bearing/pitch like openstreetmap.org. Anything missing or invalid falls
 // back to the defaults, so old or hand-edited links still open.
+//
+// A share picture copies a shorter link (`pictureHash`), short enough for a small QR code. It
+// leaves out what the defaults already give and lists the layers relative to the defaults, with a
+// minus for a default that is off, and ends with `s` (from a picture):
+//
+//   #map=10.40/46.4700/11.3540/20/60&l=forecast,-stations&day=2026-10-18&s
+//
+// `layers=` stays the absolute list and wins when a link has both.
 
 export const LAYER_KEYS = [
   'snow',
@@ -25,6 +33,12 @@ export const LAYER_KEYS = [
   'island',
 ] as const;
 export type LayerKey = (typeof LAYER_KEYS)[number];
+
+/** The layers that are on when no link says otherwise (the switches checked in index.html). */
+export const DEFAULT_LAYERS: readonly LayerKey[] = ['snow', 'stations', 'basemap', 'labels', 'hillshade', 'relief'];
+
+/** Terrain height when no link says otherwise (the slider's start in index.html). */
+export const DEFAULT_EXAGGERATION = 1;
 
 export interface ViewState {
   center: [number, number];
@@ -68,7 +82,12 @@ export function parseHash(hash: string): Partial<ViewState> {
   const x = num(p.get('x') ?? undefined, LIMITS.exaggeration);
   if (x !== null) out.exaggeration = x;
   const layers = p.get('layers');
+  const relative = p.get('l');
   if (layers !== null) out.layers = LAYER_KEYS.filter((k) => layers.split(',').includes(k));
+  else if (relative !== null) {
+    const parts = relative.split(',');
+    out.layers = LAYER_KEYS.filter((k) => (DEFAULT_LAYERS.includes(k) ? !parts.includes(`-${k}`) : parts.includes(k)));
+  }
   const day = p.get('day');
   if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) out.day = day;
   const f = num(p.get('f') ?? undefined, [0, 999]);
@@ -78,15 +97,25 @@ export function parseHash(hash: string): Partial<ViewState> {
   return out;
 }
 
-export function toHash(s: ViewState): string {
+const mapPart = (s: ViewState): string => {
   const bearing = ((Math.round(s.bearing) % 360) + 360) % 360;
-  const parts = [
-    `map=${s.zoom.toFixed(2)}/${s.center[1].toFixed(4)}/${s.center[0].toFixed(4)}/${bearing}/${Math.round(s.pitch)}`,
-    `x=${s.exaggeration.toFixed(1)}`,
-    `layers=${LAYER_KEYS.filter((k) => s.layers.includes(k)).join(',')}`,
-  ];
-  if (s.day) parts.push(`day=${s.day}`);
-  if (s.frame !== null) parts.push(`f=${s.frame}`);
-  if (s.sun) parts.push(`sun=${s.sun}`);
-  return `#${parts.join('&')}`;
+  return `map=${s.zoom.toFixed(2)}/${s.center[1].toFixed(4)}/${s.center[0].toFixed(4)}/${bearing}/${Math.round(s.pitch)}`;
+};
+
+const timeParts = (s: ViewState): string[] =>
+  [s.day && `day=${s.day}`, s.frame !== null && `f=${s.frame}`, s.sun && `sun=${s.sun}`].filter((x): x is string => !!x);
+
+export function toHash(s: ViewState): string {
+  const parts = [mapPart(s), `x=${s.exaggeration.toFixed(1)}`, `layers=${LAYER_KEYS.filter((k) => s.layers.includes(k)).join(',')}`];
+  return `#${[...parts, ...timeParts(s)].join('&')}`;
+}
+
+/** The short link a share picture copies: only what differs from the defaults, then `s`. */
+export function pictureHash(s: ViewState): string {
+  const parts = [mapPart(s)];
+  if (s.exaggeration.toFixed(1) !== DEFAULT_EXAGGERATION.toFixed(1)) parts.push(`x=${s.exaggeration.toFixed(1)}`);
+  const on = LAYER_KEYS.filter((k) => s.layers.includes(k) && !DEFAULT_LAYERS.includes(k));
+  const off = DEFAULT_LAYERS.filter((k) => !s.layers.includes(k)).map((k) => `-${k}`);
+  if (on.length || off.length) parts.push(`l=${[...on, ...off].join(',')}`);
+  return `#${[...parts, ...timeParts(s), 's'].join('&')}`;
 }

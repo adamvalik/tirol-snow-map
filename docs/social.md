@@ -1,12 +1,83 @@
 # Instagram
 
-How the [@cimamap](https://www.instagram.com/cimamap/) account works: what it posts and why, how a post is made, and how posting moves from by hand to automatic. Started Nov 24, 2026, with no followers. The posts themselves are in [`social/`](../social/).
+The strategy of the [@cimamap](https://www.instagram.com/cimamap/) account, and the source of truth for it: what it posts, how often, why, and how a post is made. Started Nov 24, 2026, with no followers.
+
+## Where things live
+
+| What | Where |
+| --- | --- |
+| Strategy, series, rules, how a post is made | This file |
+| Calendar, ideas, what was posted and how it did | The [tracker](https://claude.ai/artifact/46gg9eDGJTzrsT65PXFsCp), a private dashboard. Sessions read and write it |
+| A post's pictures, caption, alt text and settings | `social/posts/<date>-<post>/`, made by `scripts/social.mjs` |
+| The script of a post | `scripts/social/posts/<post>.mjs`, one file per post |
+| Work on the post scripts | GitHub issues in the `Growth` milestone |
+
+A post idea goes into the tracker, not into this file. A new kind of post that works goes into this file.
 
 ## The idea
 
-Every post answers the question the app answers: **where is the snow in South Tyrol, and where will it be?** It does so with the app's own data on the real terrain, never with stock photos or generated landscapes. That is the account's edge. Most snow content on Instagram is either a photo from one slope or a dramatic model map picked from many. A map of what the satellite saw, what about 350 stations measured and what the forecast blend says, with its date on it, is rarer and more useful.
+The account does two jobs at once:
 
-Being right matters more than being loud. A viral snow map that turns out wrong costs the trust the app lives on, and weather accounts that hype forecasts are called out for it. So the posts say "forecast", give the time it is for, and use "up to" only for the most anywhere in the area.
+- **It answers the question the app answers**: where is the snow in South Tyrol, and where will it be? With the app's own data on the real terrain, never stock photos or generated landscapes. A dated map of what the satellite saw, what about 330 stations measured and what the forecast says is rarer and more useful than a photo from one slope.
+- **It shows the app.** Reels of what the map can do (sun and shade, lifts in 3D, a tour on the terrain, the timeline) make people want to try it themselves. These posts are for views and curiosity, and every one ends on cimamap.com.
+
+Being right matters more than being loud. A viral snow map that turns out wrong costs the trust the app lives on. Posts say "forecast" and give the time it is for, and use "up to" only for the most anywhere in the area.
+
+## Until Christmas: try everything
+
+From the launch to Thu 24 Dec 2026 the account tries every series and every kind of post below, at a high pace, and the tracker keeps the numbers. After Christmas the numbers decide which kinds stay, which get more and which go. No follower target: it is an experiment.
+
+| Period | Feed posts | Stories |
+| --- | --- | --- |
+| To Sun 6 Dec | Every day or every other day, when there is something worth posting | Every day |
+| 7 to 24 Dec | 4 to 5 a week | Most days |
+
+- **Reels wherever something moves**: snow building up, the shade going round, the camera along a track or around a summit. Most posts are reels.
+- **A carousel** when there is something to read and save (a list of stations, a how-to, a comparison).
+- **A picture** for one clear number or one striking view.
+- **Never two feed posts on the same day.** A storm or a release takes the slot; the planned post moves to the next free day.
+- **No post for the sake of the pace.** A missed day costs less than a wrong map.
+
+## Series
+
+Recurring posts with the same look each time, so people recognise them and come back.
+
+| Series | When | Format | What | Script |
+| --- | --- | --- | --- | --- |
+| **Weekend snow** | Every Friday, about 17:00 | Reel | Snow now, the forecast to Sunday, the snow line; three numbers that matter | `weekend` |
+| **Storm** | When the 3-day forecast has 20 cm or more somewhere | Reel, picture, reel | 1. The forecast building up, as soon as the storm is in the forecast. 2. What fell at the stations, the evening or morning after. 3. Before and after from space, on the first clear day | `storm`, `fallen`; the third by hand |
+| **Map trick** | Once a week | Reel | One thing the map does, shown in use. Ends on "Try it: cimamap.com" | A phone recording |
+| **Tour** | Every two weeks | Reel or carousel | One of our own GPX tracks on the terrain, with its numbers and the snow along it (see Tours) | `track` |
+| **Place** | Once a week | Reel | One mountain group or valley with today's snow, its name in German, Italian and English, location tag on | By hand or a phone recording |
+
+Script names are posts of `scripts/social.mjs` (Making a post). The rest of the week is filled with one-off posts.
+
+## One-off posts
+
+Ideas that do not belong to a series. Each is tried at least once before Christmas.
+
+| Kind | Format | Examples |
+| --- | --- | --- |
+| **Facts** | Carousel | The stations on the map (about 330), what each measures and where they stand; the highest station; the deepest snow today; what a brown dot means |
+| **Comparisons** | Reel or carousel | Noon on 21 June and 21 December in the same valley; a north face and the south face across from it; the snow line now and two weeks ago |
+| **How to** | Reel, phone recording | Check your mountain in 10 seconds; load a GPX file; share the view |
+| **From space** | Picture or carousel | The true-colour satellite photo; what "60 m from space" means and why clouds hide the snow |
+| **Releases** | Reel or carousel | Every version people can see: the feature shown in use, with the release notes in plain words. The share picture (`v1.1.0`) is made with the feature itself |
+| **Days** | Reel | The shortest day (21 Dec): where the sun does not reach |
+
+A phone screen recording of the app is a quick reel when a script does not exist yet: open the map, do the thing, end on the address. Instagram ranks it as original content.
+
+**Anything the app shows is material**: the depth estimate, snow from space, stations, the forecast, sun and shade, lifts and slopes in 3D, via ferratas, bivouacs, the true-colour satellite photo, tracks, the timeline of 14 days back and 3 ahead. A snow comparison of summer and winter needs a summer satellite day, which the app does not keep: it takes a one-off fetch of an archived Sentinel-2 scene.
+
+## Tours
+
+Tours are the posts people send to the one they tour with, and the case the share picture is built for. Our own GPX tracks only, until people send theirs.
+
+- **Then and now**: a tour from summer or autumn, shown with today's snow. A comparison, not advice; it works in any weather.
+- **What we did**: a winter tour, posted after it is done, with its date: the snow on that day. Never "go there now", and the avalanche line at the end.
+- **For later**: a via ferrata or summer route with the snow on it now ("when will it melt?").
+- The start and the end near a home or a car park are cut. The GPX file itself is never published.
+- After `v1.1.0`, people make their own track pictures. Theirs are posted only with their written consent, best as a collab post with their name.
 
 ## Who it is for
 
@@ -16,37 +87,23 @@ Being right matters more than being loud. A viral snow map that turns out wrong 
 
 ## What works for a new account in 2026
 
-From Instagram's own statements (Adam Mosseri) and the larger studies of 2026. The exact weights are not public, and blogs often add precise numbers they cannot know:
+From Instagram's own statements (Adam Mosseri) and the larger studies of 2026. The exact weights are not public:
 
-- **Reels reach people who do not follow you yet.** For accounts under 1,000 followers they get clearly more reach than pictures or carousels. Watch time decides: short reels that are watched to the end win.
-- **Sends are the strongest signal for new people.** A post someone sends to a friend in a DM ("look, snow on Saturday") is worth more than a like. Posts should be worth sending: about a day, a place or a plan.
-- **Carousels get saved.** They do best for engagement and saves among people who already follow, and Instagram says they are growing.
-- **Hashtags matter less.** Instagram is capping them at five per post (rolling out since December 2025). Keywords in the caption and the name field do more: Instagram search reads them.
+- **Reels reach people who do not follow you yet.** Under 1,000 followers they get clearly more reach than pictures or carousels. Watch time decides: short reels watched to the end win.
+- **Sends are the strongest signal for new people.** A post sent in a DM ("look, snow on Saturday") is worth more than a like.
+- **Carousels get saved.** They do best with people who already follow.
+- **Hashtags matter less.** At most five per post. Keywords in the caption and the name field do more: Instagram search reads them.
 - **Original content is ranked higher.** Reposts and watermarked videos from other apps are pushed down.
 - **Trial reels** (shown to non-followers first) need 1,000 followers. Use them once there.
 
-## What we post
+## Formats
 
-| Format | For | Examples |
+| Format | Size | Rules |
 | --- | --- | --- |
-| **Reel**, 9:16, 8–15 s | Reach | The forecast snow building up over the terrain; before and after from space; sun and shade over a valley from sunrise to sunset |
-| **Carousel**, 4:5, 3–7 slides | Saves and sends | What the map shows; where the most new snow fell, by station; one valley or summit up close |
-| **Picture**, 4:5 | The grid | South Tyrol as a block with today's snow; a summit in the first snow |
-| **Story**, 9:16 | Followers, the link | The day's snow with a link sticker; a poll ("did it snow where you are?") |
-
-Feed pictures are 1080 × 1350 (4:5). The profile grid shows 3:4, which cuts 34 px from each side, so the frame keeps text away from the sides. The API also takes no picture narrower than 4:5.
-
-**Anything the app shows is material**, not only the snow of the day:
-
-- **Every layer**: the depth estimate, snow from space, stations, the forecast, sun and shade, lifts and slopes in 3D, via ferratas, bivouacs, the true-colour satellite photo.
-- **Tracks**: a GPX tour on the terrain, with its distance, climb, highest point, the snow along it and the elevation profile, as the share picture design draws it (`docs/design/share-snapshot.md`). The owner's own tours, example routes, and tours others send in (see the rules).
-- **Comparisons**: the same valley at noon on 21 June and 21 December, where the shade lies in each; the snow line now and two weeks ago (the timeline keeps 14 days); a north face against the south face across the valley. A snow comparison of summer and winter needs a summer satellite day, which the app does not keep: it takes a one-off fetch of an archived Sentinel-2 scene.
-- **Facts**: the highest station, the deepest snow measured, how far the shadow of a ridge reaches in December.
-- **Releases**: every version that people can see brings a post. The feature shown in use (a reel of it on the map, or a carousel of what it does), with the release notes from `docs/release-plan.md` in plain words. A release is news the account owns, and it tells followers the app keeps growing. The share picture (`v1.1.0`) is the first: the post can be made with the feature itself.
-
-**The weather sets the rhythm.** A storm is three posts: the forecast reel a day or two before, the stations' new snow once it has fallen, and the satellite's before and after on the first clear day. In calm weeks, two posts: a place, a feature, sun and shade. In winter about three posts a week plus stories, never a post for the sake of posting.
-
-**When.** Thursday and Friday evening for the weekend; the morning after a snowfall; a forecast reel as soon as the storm is in the 3-day forecast.
+| **Reel** | 9:16, 1080 × 1920, 8–15 s | The map already moving and the headline on screen in the first second, no logo intro. One idea per reel. The last frame has the number, the logo and cimamap.com, and is the cover. Silent; music is added in the app |
+| **Carousel** | 4:5, 3–7 slides | The first slide says what the rest shows |
+| **Picture** | 4:5, 1080 × 1350 | The profile grid shows 3:4, which cuts 34 px from each side, so text stays away from the sides. The API takes no picture narrower than 4:5 |
+| **Story** | 9:16 | Each feed post shared to the story the same day, with the link sticker. Polls and quizzes on quiet days |
 
 ## How it sounds
 
@@ -56,6 +113,7 @@ Feed pictures are 1080 × 1350 (4:5). The profile grid shows 3:4, which cuts 34 
 - At most one emoji, three to five hashtags.
 - An en dash (–), never an em dash. No middle dots.
 - Ask for a send only when the post is useful to send ("Send it to the one you tour with").
+- No "I", "my", "we" or "our" on the pictures or in the captions: the map and the data speak ("Cima Map puts them together", "the map's own estimate").
 
 ## The rules
 
@@ -65,37 +123,192 @@ The app's rules hold on Instagram too (`CLAUDE.md`, Rules for the app):
 - **Nothing personal.** No one's track, location or face without their consent; followers' GPX files never.
 - **Credit every source on the picture**: OpenStreetMap, Mapterhorn, Copernicus Sentinel-2, Open-Meteo, the station operators, for the layers shown.
 - **Only our own pictures**, or others' with their written consent and their name on the post (a collab post is best).
-- **Tracks.** A track someone sends is posted only with their written consent, with their name only if they want it, and with the first and last few hundred metres cut when it starts at a home. An example route is labelled as one ("an example line"), never shown as a tour someone did. In winter a track is what someone did on a given day, with that day on it, never a recommendation to go: the snow and the slope change, the bulletin decides.
+- **Tracks** follow the rules under Tours. An example route is labelled as one ("an example line"), never shown as a tour someone did.
 
 ## Growing from zero
 
 The algorithm does not know the account yet, so the first followers come from people:
 
-- **Collab posts.** A mountain guide, a hut, a ski touring school or a photographer posts with us: their photo of the day, our map of the snow around it. The post shows on both profiles.
 - **Comments with substance** on posts of local accounts (tourism boards, huts, guides, ski areas), from the @cimamap account, about the snow on their mountain. Ten minutes a day, by hand: this is the part that cannot be automated.
+- **Collab posts.** A mountain guide, a hut, a ski touring school or a photographer posts with us: their photo of the day, our map of the snow around it. The post shows on both profiles.
 - **The testers.** The first people who use the app are the first followers; the link in the app's About tab and in the WhatsApp groups brings them.
 - **Location tags** on every post (the valley or the summit) and keywords in the caption, so search finds the posts.
 - **Every link is counted by its channel**: the bio link is `cimamap.com/ig`, a page that opens the map with `?ref=ig-bio` (`web/public/ig/index.html`), so the bio shows a clean address; the WhatsApp groups get `cimamap.com/wa` (`?ref=wa-erasmus`, `web/public/wa/index.html`); story stickers `?ref=ig-story` (README, Feedback and visit counts). GoatCounter then shows which posts bring visits.
 
 ## Measuring
 
-Once a week, from Instagram's Insights (and later from the API): reach from non-followers, sends per reach, saves, profile visits, and visits with `ref=ig-*` in GoatCounter. Followers count last: a post with many sends and few likes is a good post.
+Every Monday, about 15 minutes: the numbers of last week's posts go into the tracker from Instagram's Insights (and later from the API). Per post: views, reach, the share of non-followers, sends, saves and likes. Per week: visits with `ref=ig-*` in GoatCounter and the follower count.
+
+The tracker compares the kinds of posts by sends and saves per 1,000 reach, so a reel with many views and a carousel with few can be weighed fairly. Followers count last: a post with many sends and few likes is a good post. At Christmas this comparison decides what the account posts next.
 
 ## Making a post
 
-`scripts/social.mjs` renders a post from the live map:
+### Asking a session
+
+Posts are made in a Claude session, so asking well is most of the work. Say which post, for which day, and what it is for; the session renders it, looks at the frames, writes `caption.md` and sends the files to the phone. For example:
+
+- "Make Friday's weekend post." (the `weekend` post, rendered after the 14:00 data)
+- "A storm is coming, make the storm reel." (`storm`)
+- "Make a Tour reel from `ridge.gpx`, a ski tour, with the snow depth." (`track --gpx ridge.gpx --kind "Ski tour" --depth`)
+- "Make a sunset reel over the Dolomites." (`sun --mode sunset`; more under The sun reel)
+- "Change the end frame of the track reel: ..." (a change to `scripts/social/posts/track.mjs`; the session renders `--quick` first)
+
+What to give it:
+
+- **A GPX track**: put the file in the repository folder (any name ending in `.gpx`; git ignores it). The app cannot read `~/Downloads` or `~/Desktop` without asking macOS, so a path there often fails. Say what kind of tour it was if the file does not, and the day if it has no timestamps.
+- **Feedback on a frame**: a screenshot of the frame and what bothers you is enough; the session changes the script and renders the frame again.
+
+What to check before posting:
+
+- `reel-sheet.jpg`, a few frames side by side, and then the reel itself in playback: the sheet does not show stutter.
+- The numbers in the caption against `data.json`, and the day the post says.
+- The avalanche line on snow posts.
+
+### The posts
+
+`scripts/social.mjs` renders a post from the live map. Each post is its own file, `scripts/social/posts/<post>.mjs`, with what it makes and its options in the comment at the top; `node scripts/social.mjs` alone lists them.
 
 ```sh
 npm ci
 node scripts/social.mjs storm     # forecast reel (9:16 MP4), cover (4:5) and story (9:16)
 node scripts/social.mjs intro     # the carousel that says what the map shows
+node scripts/social.mjs sources   # the carousel that says where the data comes from, one source a slide
 node scripts/social.mjs island    # South Tyrol with the snow the satellite saw last
 node scripts/social.mjs fallen    # after a storm: the stations with the most new snow in 72 h
+node scripts/social.mjs weekend   # Friday: snow on the ground by height, new snow to Sunday (reel and story)
+node scripts/social.mjs track --gpx ridge.gpx --kind Hike   # Tour: a flight along our own GPX track (reel)
+node scripts/social.mjs track --gpx ridge.gpx --depth       # the same, with the snow depth along the way
+node scripts/social.mjs sun --mode day --place dolomites       # Map trick: sun and shade from sunrise to sunset (reel)
+node scripts/social.mjs sun --mode sunset                      # the last light on the summits; also --mode sunrise
+node scripts/social.mjs sun --mode year --place gardena        # true noon from 21 June to 21 December (reel)
+node scripts/social.mjs lifts --out social/posts/<date>-lifts  # Map trick: lifts and slopes in 3D over a few ski areas (reel)
 ```
 
-It opens cimamap.com in Chromium, captures the bare map canvas as the share picture mock-ups do (`docs/design/share-snapshot.md`) and frames it in the app's font. Numbers and times come from the site's data files, so a post shows the data of the moment it was made. The pictures land in `social/posts/<date>-<post>/`; they are not kept in git. The caption, alt text and the time to post go next to them in `caption.md`, which is kept, so the folder is the log of what was posted.
+| Post | Makes | Data | Takes |
+| --- | --- | --- | --- |
+| `storm` | `reel-9x16.mp4`, `cover-4x5.jpg`, `story-9x16.jpg` | `forecast.json` | a few minutes |
+| `intro` | `1-cover.jpg` to `6-open.jpg` | the current layers | a minute |
+| `sources` | `1-cover.jpg` to `7-together.jpg` | `satellite.json`, `stations.json`, `forecast.json` | a minute |
+| `island` | `island-4x5.jpg` | the last satellite day | a minute |
+| `fallen` | `fallen-4x5.jpg`, `story-9x16.jpg` | `stations.json` | a minute |
+| `weekend` | `reel-9x16.mp4`, `story-9x16.jpg` | `stations.json`, `forecast.json` | about 12 minutes |
+| `track` | `reel-9x16.mp4` | the GPX file, the snow of its day | about 15 minutes |
+| `sun` | `reel-9x16.mp4` | the sun and shade the app draws | 30 to 100 minutes: every frame waits for the shade |
+| `lifts` | `reel-9x16.mp4` | `areas.json` in the folder, the snow and the winter sports layer | about 40 minutes for five areas |
 
-The reel needs `ffmpeg`. It is silent: music is added in the Instagram app, because licensed music cannot be added through the API.
+Every post writes into `social/posts/<date>-<post>/` (`--out` for another folder; `track --depth` into `<date>-track-depth`, `sun` with a mode other than `day` into `<date>-sun-<mode>`). A reel also leaves `reel-end.jpg` (the last frame, the cover) and `reel-sheet.jpg` (a few frames to check). `data.json` keeps the numbers the post shows and when the data was made, so the caption can be checked against it; the pictures are not kept in git. `caption.md` is written by hand or by the session next to them and is kept, so the folder is the log of what was posted.
+
+Options for every post:
+
+- `--quick` renders a few frames only, to check the camera and the text in a minute.
+- `--site URL` renders from another copy of the map, for example `http://localhost:5173/` (`npm run dev`) or the dev preview at `https://cimamap.com/dev/`, to show a change before it is live.
+- On a Mac, point `CHROMIUM_PATH` at Chrome (`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`). The reels need `ffmpeg`.
+- A flight renders about 2 s a frame, at 30 frames a second. Start a long render with `caffeinate -is` in front, or a Mac that goes to sleep stalls it.
+
+It opens the site in Chromium, captures the bare map canvas as the share picture mock-ups do (`docs/design/share-snapshot.md`) and frames it in the app's font. Numbers and times come from the site's data files, so a post shows the data of the moment it was made. The reels are silent: music is added in the Instagram app, because licensed music cannot be added through the API.
+
+A new post is a new file in `scripts/social/posts/`, named after the post: `node scripts/social.mjs <name>` finds it, so two sessions can each add a post without touching the same file. It exports `usage` (the name and its options, for the list), `run({ outDir })`, which makes the files, and where needed `needs` (options it cannot run without, like `--gpx`) and `variant()` (a suffix for the default folder, like `-depth`). What the posts share is in `scripts/social/core.mjs`: the options, the browser, `capture` and `fly` for the map, `frame` for a picture in the app's font, `brand`, `legend` and `credit`, and the island views. Start from the post that is closest, add a line to the commands and the table above, and render it `--quick`.
+
+### How a flight works
+
+A flight renders every frame of the video at fixed zoom and tilt (only turning and drifting), so the terrain does not pop between detail levels; blended in-between frames read as stutter. It shows the mountain groups, the valleys in German and Italian and the towns over about 13,000 people, larger than on screen.
+
+The weekend reel gives the snow on the ground as the median depth of the stations within 250 m of 1,500, 2,000 and 2,500 m (at least four each), and the new snow as the most anywhere in the forecast to the end of Sunday.
+
+### The track reel
+
+The track reel flies along a GPX track on the snow the satellite saw on the day of the tour (the day slider), over the land cover, so forest, meadows and snow read as a real place. The labels are the groups, the valleys, the summits and the villages near the way.
+
+- **On the way**: the line draws itself behind a dot while the height and the distance count up over an elevation profile coloured by what the satellite saw along the way (snow, bare, not seen).
+- **At the end**: the last three seconds hold on the tour's distance, climb, highest point and the share of the way on snow, and the camera eases back so the dot stays in view.
+- **The camera** looks along the way the track goes over a long stretch, so switchbacks do not swing it.
+- **Privacy**: the first and the last 400 m are cut, and only the line, the heights and the day are read from the file: no times of day, no heart rate. The file stays outside the post folder, and `.gitignore` keeps every `*.gpx` but the test fixtures out of git. The distance, climb and highest point are those of the whole recording.
+
+Options:
+
+| Option | What | Default |
+| --- | --- | --- |
+| `--gpx FILE` | The track (required) | |
+| `--title TEXT` | The title; "A-B" or "A → B" becomes "A to B" | the track's name |
+| `--kind TEXT` | Hike, Ski tour, Trail run, Bike ride, Tour | from the file's `<type>` |
+| `--date YYYY-MM-DD` | The day, and so the snow, shown | the first timestamp |
+| `--trim M` | Metres cut from the start and the end | 400 |
+| `--seconds S` | Length of the reel | 14 |
+| `--depth` | Add the estimated snow depth (below) | off |
+
+`--depth` adds the estimated snow depth of that day: a third number next to the height and the distance, with a thin bar under it that fills to the depth at the dot (smoothed over about 200 m, so it moves rather than jumps between the 250 m cells), the profile gets a white snow cap as thick as the snow along the way, and the end adds the deepest snow. The script reads the depth from the day's data picture on the site, as the app does for a tap, at the same points as the app's snow along the track.
+
+### The sun reel
+
+The sun reel shows the app's sun and shade on the real terrain: the light moves over one place while a clock runs. It belongs to the Map trick series, and the 21 December Days post is the same reel. Each frame is the shade the app itself draws for that minute: the script moves the app's own sun slider and date, as a person would, and takes the shot once the finer shade is on the map.
+
+The four modes:
+
+| Mode | Shows | Time | Bottom of the frame | Folder |
+| --- | --- | --- | --- | --- |
+| `day` | The shade sweeping across the ridges | 15 min before sunrise to 20 min after sunset, at an even pace | Clock, the sun's height and direction, a day bar from sunrise to sunset | `<date>-sun` |
+| `sunrise` | The first light on the summits, then the slopes | 35 min before to 45 min after sunrise, slowing in the middle | Clock, the sun, sunrise over a flat horizon | `<date>-sun-sunrise` |
+| `sunset` | The last light on the summits | 45 min before to 30 min after sunset, slowing in the middle | Clock, the sun, sunset over a flat horizon | `<date>-sun-sunset` |
+| `year` | The shade growing towards winter | True noon, 21 June to 21 December of the date's year | Date, the sun's height, a bar from the longest to the shortest day | `<date>-sun-year` |
+
+- **True noon** in `year`: the sun is due south in every frame and only its height changes. A fixed clock time would jump when the clocks change in October.
+- **Flat horizon**: sunrise and sunset are those over a flat horizon at the place. The summits see the sun before and after, which is the point of the two slow modes.
+- **The camera** holds a place about 15 km across, at a fixed zoom and tilt, and only turns and drifts a little (`How a flight works`). It shows the land cover, the hillshade and the summits, not the snow: the app draws the shade under the snow cells, so a snow layer would hide it.
+- **The end**: the last 2.5 s hold on "Any day, any time" ("Any day of the year" in `year`), "The real ridges cast the shade. Try it on your mountain." and the address.
+- **The credit** says what the shade leaves out: clear sky, and no trees or buildings in the terrain.
+
+Places (`--place`), each a start and an end camera in `SUN_PLACES` in `scripts/social/posts/sun.mjs`:
+
+| Place | Where | Looks |
+| --- | --- | --- |
+| `dolomites` | Sella and Langkofel | South-east to south, Marmolada behind |
+| `gardena` | Val Gardena / Gröden | South-east, along the valley to Langkofel |
+| `ortler` | Ortler, Vinschgau | South, at the Ortler's north side |
+| `meran` | Meran / Merano | South-east to south, down the Etsch valley, the Ifinger on the side |
+
+A new place is one more line there: a name and two cameras `[zoom, lat, lon, bearing, pitch]`, zoom as in the other posts (one more than on screen). Keep the zoom at 12 or more, so the app draws its finer shade, and render it `--quick` first. Morning light falls on east faces: a camera that looks west shows a sunrise best.
+
+Options:
+
+| Option | What | Default |
+| --- | --- | --- |
+| `--mode MODE` | `day`, `sunrise`, `sunset` or `year` | `day` |
+| `--place NAME` | `dolomites`, `gardena`, `ortler` or `meran` | `dolomites` |
+| `--date YYYY-MM-DD` | The day; for `year`, only its year counts | today |
+| `--seconds S` | Length of the reel, the end included | 12 |
+| `--layers LIST` | The app's layers, as in a share link | `sun,basemap,hillshade,relief,labels` |
+
+How it waits for the shade, and what to look for in the log:
+
+- **Every frame waits** until the finer shade has been drawn and the page has been quiet for a moment, so a frame never shows the quick, coarser shade of a slider being dragged. When the sun has not moved enough for the app to redraw (the same minute and the same tenth of a degree), or every summit has lost the sun and the app shows the plain night shade, the frame does not wait.
+- **The app's 8 s watchdog** turns the shade off for good when the worker is slow. A software-rendered browser, as in a cloud session, can be that slow while it renders, so for the render only the watchdog waits a minute. A shade that still fails stops the render with an error, rather than make a reel without shade.
+- **"frame N: no shade drawn"** in the log means a frame waited a minute and nothing came. A few in a row are worth a look at those frames in the reel.
+- **It is slow**: about 8 to 18 s a frame in a cloud session, so 30 to 100 minutes for a 12 s reel, depending on how many renders run at once. Render `--quick --seconds 4` first (12 frames, about 3 minutes) and look at `reel-sheet.jpg`, then the full reel. In a cloud session, run the full render in the background.
+
+Asking a session, for example:
+
+- "Make a sunset reel over the Dolomites for today." (`sun --mode sunset`)
+- "Make the sun reel for the shortest day in Val Gardena." (`sun --mode day --place gardena --date 2026-12-21`)
+- "Show how the shade grows towards winter." (`sun --mode year --place gardena`)
+- "Add a place for the Rosengarten at sunset." (a new line in `SUN_PLACES`, rendered `--quick` first)
+
+### The lifts reel
+
+The lifts reel flies over a few ski areas, one after the other, with the app's winter sports layer on the snow (the white `snow` layer): the lifts in 3D, the slopes in their colours. Over each area the camera turns while it zooms in to a lift, so its cabins or chairs show, or out from one to the whole area, tilted up to 74°. Each area gets about 3.4 s and a line at the bottom; the last one holds 2.6 s longer on "Every lift and slope in 3D" and the address. It belongs to the Map trick series, and it is the post for the start of the ski season or a long weekend.
+
+The app does not know which lifts run, so what each area's line says comes from the ski areas themselves and goes in `areas.json` in the post's folder. Without the file, the script writes an example there and stops. The fields:
+
+| Field | What |
+| --- | --- |
+| `title`, `sub` | The top of every frame (`<br>` breaks a line) |
+| `areas` | In order: `place` (a key of `LIFT_PLACES`), `name` (small, above), `head` (large: "Open", "Sat 5 Dec"), `line` (below) |
+| `source` | Where the dates come from and when, in the credit: "Opening dates from the ski areas, as of 1 Dec. Check before you go." |
+| `seconds` | Seconds per area, optional, 3.4 |
+| `layers` | The app's layers, as in a share link, optional; `snow,winter,hillshade,relief,labels,basemap` |
+
+Places, each a start and an end camera in `LIFT_PLACES` in `scripts/social/posts/lifts.mjs`: `obereggen`, `meran2000`, `carezza`, `seiseralm` and `ritten` (Rittner Horn). A new one is one more line: the app builds the lifts in 3D from map zoom 13.3, which is 14.3 here, with the finer cables and the carriers from 16.3; the zoom goes towards the camera's centre, so put it on a lift's middle. Find the lifts' ends in `web/src/data/winter.json` and render `--quick` first (about 5 minutes). The camera turns straight from one bearing to the other, so write a turn across north as -15 to 10, not 345 to 10, or it swings the long way round. Where the map does not settle (the 3D lifts are built again and again), a frame is taken after 20 s anyway and the log says "map not idle after 20 s"; a few are fine, many make the render slow, and a wider, flatter camera helps (Meran 2000 at zoom 15.1 and tilt 66 never settled).
+
+Dates are the ski areas' plans and change with the snow, so check their sites on the day of the post, and say in the caption that they are the areas' own dates.
 
 ### What goes with a post
 
@@ -139,7 +352,7 @@ Done once, by the owner, in the Instagram app:
 
   ```
   Where is the snow in South Tyrol?
-  3D map: snow from space, 350 stations, forecast.
+  3D map: snow from space, 330 stations, forecast.
   Free, no account.
   Not for avalanche decisions.
   ```

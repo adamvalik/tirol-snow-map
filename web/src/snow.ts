@@ -180,16 +180,29 @@ export function routeSnow(values: Pick<SnowValues, 'at'>, points: readonly numbe
   return routeSnowPoints(values, points).route;
 }
 
-/** The summary and each point's state, in the order of `points`. */
-export function routeSnowPoints(values: Pick<SnowValues, 'at'>, points: readonly number[][]): { route: RouteSnow | null; points: PointSnow[] } {
+/** Snow along a route, point by point: the summary, each point's state and the pass that saw it. */
+export interface RouteSnowPoints {
+  route: RouteSnow | null;
+  points: PointSnow[];
+  /**
+   * `viewAge` of each point's cell, days before `file.cover.date` (0 = the newest pass); null where
+   * `points[i]` is 'unseen' or null.
+   */
+  ages: (number | null)[];
+}
+
+/** The summary, each point's state and each point's view age, in the order of `points`. */
+export function routeSnowPoints(values: Pick<SnowValues, 'at'>, points: readonly number[][]): RouteSnowPoints {
   let n = 0;
   let snow = 0;
   let unseen = 0;
   let lowestSnowM: number | null = null;
   let maxDepthCm = 0;
+  const ages: (number | null)[] = [];
   const states = points.map(([lon, lat, ele]) => {
     const v = values.at(lon, lat);
     const state = pointSnowState(v);
+    ages.push(state === 'snow' || state === 'bare' ? v!.viewAge : null);
     if (!v) return state;
     n++;
     maxDepthCm = Math.max(maxDepthCm, v.depthCm);
@@ -200,24 +213,97 @@ export function routeSnowPoints(values: Pick<SnowValues, 'at'>, points: readonly
     }
     return state;
   });
-  return { route: n ? { snow: snow / n, unseen: unseen / n, lowestSnowM, maxDepthCm } : null, points: states };
+  return { route: n ? { snow: snow / n, unseen: unseen / n, lowestSnowM, maxDepthCm } : null, points: states, ages };
+}
+
+/** Which satellite passes saw a route, from `routeSnowPoints`; ages are days before the newest pass. */
+export interface SnowPasses {
+  /** Oldest and newest pass that saw a point of the route. */
+  oldest: number;
+  newest: number;
+  /** Shares of the points in the grid seen on the newest pass of the picture (age 0) and on earlier ones. */
+  onNewest: number;
+  earlier: number;
+  /** Fewest and most days before the newest pass among the earlier passes; null when there are none. */
+  earlierDays: [number, number] | null;
+}
+
+/** The passes that saw a route; null when no point of it is in the grid or none was seen clearly. */
+export function snowPasses({ points, ages }: Pick<RouteSnowPoints, 'points' | 'ages'>): SnowPasses | null {
+  const inGrid = points.filter((x) => x !== null).length;
+  const seen = ages.filter((x): x is number => x !== null);
+  if (!inGrid || !seen.length) return null;
+  const earlier = seen.filter((x) => x > 0);
+  return {
+    oldest: Math.max(...seen),
+    newest: Math.min(...seen),
+    onNewest: (seen.length - earlier.length) / inGrid,
+    earlier: earlier.length / inGrid,
+    earlierDays: earlier.length ? [Math.min(...earlier), Math.max(...earlier)] : null,
+  };
+}
+
+/** Earlier passes are named once they saw more than this share of a route. */
+const EARLIER_PASSES_NAMED = 0.1;
+
+/** YYYY-MM-DD `daysBefore` the given one. */
+export function isoBefore(date: string, daysBefore: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - daysBefore);
+  return d.toISOString().slice(0, 10);
+}
+
+/** "21 Nov", "13–21 Nov", "28 Oct – 3 Nov" for two YYYY-MM-DD dates, the older first. */
+export function dayRange(from: string, to: string): string {
+  if (from === to) return shortDay(to);
+  return from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))}–${shortDay(to)}` : `${shortDay(from)} – ${shortDay(to)}`;
+}
+
+/**
+ * When the snow along a route was seen: the range of the passes that saw it, and a sentence on how
+ * much the newest pass saw when earlier passes saw more than a tenth. `date` is the newest pass of
+ * the picture; `pct` formats a share.
+ */
+export function snowSeenText(
+  along: Pick<RouteSnowPoints, 'points' | 'ages'>,
+  date: string,
+  what: string,
+  pct: (x: number) => string,
+): { range: string; passes: string | null } | null {
+  const p = snowPasses(along);
+  if (!p) return null;
+  const range = dayRange(isoBefore(date, p.oldest), isoBefore(date, p.newest));
+  if (p.earlier <= EARLIER_PASSES_NAMED || !p.earlierDays) return { range, passes: null };
+  const [lo, hi] = p.earlierDays;
+  const before = lo === hi ? `${lo} day${lo === 1 ? '' : 's'} before` : `${lo}–${hi} days before`;
+  const passes = p.onNewest
+    ? `${pct(p.onNewest)} of the ${what} seen on ${shortDay(date)}, ${pct(p.earlier)} ${before}.`
+    : `Not seen on ${shortDay(date)}, the newest pass; ${pct(p.earlier)} seen ${before}.`;
+  return { range, passes };
 }
 
 /** The Place card for a via ferrata, a track, a lift or a piste: how much of it lies in snow seen from space. */
-export function routeSnowHtml(file: SnowFile, s: RouteSnow | null, what = 'route'): string {
-  if (!s || !file.cover.available) return '';
+export function routeSnowHtml(file: SnowFile, along: RouteSnowPoints | null, what = 'route'): string {
+  const s = along?.route;
+  if (!along || !s || !file.cover.available) return '';
   const pct = (x: number) => `${Math.round(x * 100)} %`;
+  const depth = file.depth && s.maxDepthCm >= 1 ? `Estimated up to ${s.maxDepthCm} cm. ` : '';
+  const when = snowSeenText(along, file.cover.date, what, pct);
+  const note = '<p class="source-note">Snow seen from space is summed into 250 m cells: a snowy gully or ice on shaded rock can hide in a cell counted bare, and new snow since the pass is missing.</p>';
+  if (!when) {
+    // Clouds on every pass: say which passes, not that the route is bare.
+    const composite = file.cover.composite;
+    const oldest = composite.length ? composite[composite.length - 1].date : file.cover.date;
+    return noteCardHtml('snowflake', escapeHtml(`No clear view of the ${what} from space`), escapeHtml(`${depth}${file.cover.sensor}, ${dayRange(oldest, file.cover.date)}, 250 m cells.`)) + note;
+  }
   const seen =
     s.snow === 0
       ? `No snow-covered cells along the ${what}`
       : `About ${pct(s.snow)} of the ${what} in snow` +
         (s.lowestSnowM === null ? '' : `, from about ${(Math.round(s.lowestSnowM / 50) * 50).toLocaleString('en-GB')} m`);
+  const passes = when.passes ? ` ${when.passes}` : '';
   const hidden = s.unseen >= 0.05 ? ` ${pct(s.unseen)} not seen clearly (cloud).` : '';
-  const depth = file.depth && s.maxDepthCm >= 1 ? `Estimated up to ${s.maxDepthCm} cm. ` : '';
-  return (
-    noteCardHtml('snowflake', escapeHtml(seen), escapeHtml(`${depth}${file.cover.sensor}, ${shortDay(file.cover.date)}, 250 m cells.${hidden}`)) +
-    '<p class="source-note">Snow seen from space is summed into 250 m cells: a snowy gully or ice on shaded rock can hide in a cell counted bare, and new snow since the pass is missing.</p>'
-  );
+  return noteCardHtml('snowflake', escapeHtml(seen), escapeHtml(`${depth}${file.cover.sensor}, ${when.range}, 250 m cells.${passes}${hidden}`)) + note;
 }
 
 const shortDay = (date: string) => dayBefore(date, 0);

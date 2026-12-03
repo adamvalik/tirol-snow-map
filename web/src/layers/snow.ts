@@ -15,7 +15,6 @@ import {
   loadSnow,
   type PointSnow,
   pointSnowHtml,
-  routeSnow,
   routeSnowHtml,
   routeSnowPoints,
   type RouteSnow,
@@ -83,7 +82,7 @@ export const pointSnow = (lon: number, lat: number): string => whenLoaded(() => 
 
 /** The snow summary along evenly spaced points of a route, or ''; `what` names it ("route", "slope"). */
 export const routeSnowSummary = (points: readonly number[][], what?: string): string =>
-  whenLoaded(() => routeSnowHtml(shown!, routeSnow(values!, points), what));
+  whenLoaded(() => routeSnowHtml(shown!, routeSnowPoints(values!, points), what));
 
 /** Snow seen from space along a route, as numbers for a panel or a chart. */
 export interface SnowAlong {
@@ -91,8 +90,10 @@ export interface SnowAlong {
   route: RouteSnow | null;
   /** Each point's cell, in the order the points were given. */
   points: PointSnow[];
+  /** Days before `date` of the pass that saw each point's cell; null where `points[i]` is 'unseen' or null. */
+  ages: (number | null)[];
   sensor: 'Sentinel-2' | 'VIIRS' | 'MODIS';
-  /** Newest satellite pass in the picture, YYYY-MM-DD. */
+  /** Newest satellite pass in the picture, YYYY-MM-DD; `ages` count back from it (`snowPasses` sums them up). */
   date: string;
   /** The day slider's day (YYYY-MM-DD), or null for the latest data. */
   day: string | null;
@@ -107,11 +108,23 @@ export interface SnowAlong {
 export function snowAlong(points: readonly number[][]): SnowAlong | null {
   if (shown && !values) demand();
   if (!shown || !values || !shown.cover.available) return null;
-  const { route, points: states } = routeSnowPoints(values, points);
-  return { route, points: states, sensor: shown.cover.sensor, date: shown.cover.date, day: selectedDay(), depth: !!shown.depth };
+  const { route, points: states, ages } = routeSnowPoints(values, points);
+  return { route, points: states, ages, sensor: shown.cover.sensor, date: shown.cover.date, day: selectedDay(), depth: !!shown.depth };
 }
 
 const shownListeners: (() => void)[] = [];
+/** Waiting for the values once (`shownSnowValues`). */
+let valueWaiters: (() => void)[] = [];
+
+/** The values of the snow on the map, loaded now if they are not yet; null without snow or values. */
+export async function shownSnowValues(): Promise<SnowValues | null> {
+  if (!shown) return null;
+  if (!values) {
+    demand();
+    await new Promise<void>((resolve) => valueWaiters.push(resolve));
+  }
+  return values;
+}
 
 /** Called whenever the snow on the map changes (first load, another day on the slider), once its values are ready. */
 export function onSnowShown(listener: () => void) {
@@ -153,6 +166,9 @@ async function loadValues(file: SnowFile | null) {
   }
   fillPending();
   for (const l of shownListeners) l();
+  const waiting = valueWaiters;
+  valueWaiters = [];
+  for (const w of waiting) w();
 }
 
 export const snow: LayerModule = {

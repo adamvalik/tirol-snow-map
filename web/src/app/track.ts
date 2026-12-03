@@ -84,8 +84,14 @@ async function load(file: File) {
 
 // --- Place tab ---------------------------------------------------------------------------
 
-/** The profile's line and the snow under it, drawn from the profile points. */
-function profileHtml(t: ShownTrack, states: PointSnow[]): string {
+/** Snow seen on an earlier pass than the newest is drawn at this opacity, as the map's cover layer does. */
+const EARLIER_PASS_OPACITY = 0.55;
+
+/**
+ * The profile's line and the snow under it, drawn from the profile points. `ages` are the days
+ * before the newest pass that each point was seen; snow seen earlier is fainter.
+ */
+function profileHtml(t: ShownTrack, states: PointSnow[], ages: (number | null)[]): string {
   const pts = t.profile.points;
   const eles = pts.map((p) => p.ele).filter((e): e is number => e !== null);
   if (!eles.length || t.profile.distanceM <= 0) return '';
@@ -117,26 +123,34 @@ function profileHtml(t: ShownTrack, states: PointSnow[]): string {
     last = xy;
   }
   area += ` L${last.split(' ')[0]} ${H} L${first.split(' ')[0]} ${H} Z`;
-  // Runs of profile points in snow-covered cells, as bars under the line.
+  // Runs of profile points in snow-covered cells, as bars under the line. A run also breaks where
+  // the pass that saw it changes between the newest and an earlier one; the two runs meet half-way.
   const bars: string[] = [];
+  const isEarlier = (i: number) => (ages[i] ?? 0) > 0;
+  const dist = (i: number) => pts[i]?.distM ?? 0;
   let start: number | null = null;
+  let anyEarlier = false;
   states.forEach((s, i) => {
-    const d = pts[i]?.distM ?? 0;
-    if (s === 'snow' && start === null) start = d;
-    const end = s !== 'snow' || i === states.length - 1;
-    if (start !== null && end) {
-      const stop = s === 'snow' ? d : (pts[i - 1]?.distM ?? d);
-      bars.push(`<rect x="${x(start)}" y="77" width="${Math.max(2, Number(x(stop)) - Number(x(start))).toFixed(1)}" height="5" rx="2.5" fill="#3182bd"/>`);
-      start = null;
-    }
+    if (s !== 'snow') return;
+    const prevSnow = i > 0 && states[i - 1] === 'snow';
+    if (start === null) start = prevSnow ? (dist(i - 1) + dist(i)) / 2 : dist(i);
+    const nextSnow = i + 1 < states.length && states[i + 1] === 'snow';
+    if (nextSnow && isEarlier(i + 1) === isEarlier(i)) return;
+    const stop = nextSnow ? (dist(i) + dist(i + 1)) / 2 : dist(i);
+    const earlier = isEarlier(i);
+    anyEarlier ||= earlier;
+    const width = Math.max(2, Number(x(stop)) - Number(x(start))).toFixed(1);
+    bars.push(`<rect x="${x(start)}" y="77" width="${width}" height="5" rx="2.5" fill="#3182bd"${earlier ? ` fill-opacity="${EARLIER_PASS_OPACITY}"` : ''}/>`);
+    start = null;
   });
   const top = t.profile.highestAtM;
   const marker = top === null ? '' : `<line x1="${x(top)}" x2="${x(top)}" y1="${y(hi)}" y2="${H}" stroke="#7048e8" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`;
   const topText = top === null ? '' : `<span>highest ${metres(hi)} at ${lengthText(top)}</span>`;
-  const snowKey = bars.length ? '<span class="profile-key"><i></i>Snow</span>' : '';
+  const earlierKey = anyEarlier ? '<span class="profile-key earlier"><i></i>Seen earlier</span>' : '';
+  const snowKey = bars.length ? `<span class="profile-keys"><span class="profile-key"><i></i>Snow</span>${earlierKey}</span>` : '';
   return `<figure class="profile">
     <figcaption><span>Elevation, ${metres(lo)} to ${metres(hi)}</span>${snowKey}</figcaption>
-    <svg viewBox="0 0 ${W} 84" preserveAspectRatio="none" role="img" aria-label="Elevation profile from ${metres(lo)} to ${metres(hi)} over ${lengthText(t.profile.distanceM)}${bars.length ? ', snow-covered stretches marked in blue' : ''}">
+    <svg viewBox="0 0 ${W} 84" preserveAspectRatio="none" role="img" aria-label="Elevation profile from ${metres(lo)} to ${metres(hi)} over ${lengthText(t.profile.distanceM)}${bars.length ? `, snow-covered stretches marked in blue${anyEarlier ? ', paler where seen on an earlier pass' : ''}` : ''}">
       <path d="${area}" fill="#f1edfd"/>
       <path d="${line}" fill="none" stroke="#7048e8" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       ${marker}${bars.join('')}
@@ -149,7 +163,7 @@ function profileHtml(t: ShownTrack, states: PointSnow[]): string {
 function snowPartHtml(t: ShownTrack): string {
   const s = gpxSnow();
   const file = shownSnow();
-  return profileHtml(t, s?.points ?? []) + (file && s ? routeSnowHtml(file, s.route, 'track') : '');
+  return profileHtml(t, s?.points ?? [], s?.ages ?? []) + (file && s ? routeSnowHtml(file, s, 'track') : '');
 }
 
 function panelHtml(t: ShownTrack): string {
@@ -175,6 +189,7 @@ function panelHtml(t: ShownTrack): string {
     <div id="track-snow">${snowPartHtml(t)}</div>
     ${rows}
     <div class="track-buttons">
+      <button type="button" class="btn" data-picture="track">${icon('frame-corners', 16)}Picture of this track</button>
       <label class="btn">${icon('arrows-clockwise', 16)}Other file<input type="file" accept="${ACCEPT}" aria-label="Show another GPX file" data-track-input /></label>
       <button type="button" class="btn danger" data-track-remove>${icon('trash', 16)}Remove track</button>
     </div>

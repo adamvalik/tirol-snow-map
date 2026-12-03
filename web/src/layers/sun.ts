@@ -197,7 +197,8 @@ function showSunPlaying(playing: boolean) {
   sunPlayBtn.setAttribute('aria-label', playing ? 'Pause the day' : 'Play the day');
 }
 
-function pauseSun() {
+/** Stops the day playing, if it does. */
+export function pauseSun() {
   const playing = sunTimer !== undefined;
   window.clearInterval(sunTimer);
   sunTimer = undefined;

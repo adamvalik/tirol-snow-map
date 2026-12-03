@@ -59,6 +59,7 @@ Node 22+.
 | `npm run pipeline:fixtures` | Pipeline offline, from the saved fixtures (no secrets) |
 | `npm run build` | Typecheck and production build into `dist/` |
 | `npm run smoke` | After `build`: browser smoke test (desktop and phone) |
+| `npm run profile` | After `build`: first view on a throttled phone, before/after numbers (`DIST=` another build) |
 | `npm run dev` | Local app at http://localhost:5173 |
 | `npm run release X.Y.Z` | Bump the version and add its Releases row (see Releases) |
 
@@ -66,7 +67,7 @@ Before pushing, run `npm test` and `npm run typecheck`; for UI changes also `bui
 
 ## Layout
 
-- `web/src/` – the app. `layers/` holds one module per map layer behind `layers/registry.ts`; `app/` the panels, timeline, share link, feedback and analytics; `theme.css` the font and colours.
+- `web/src/` – the app. `layers/` holds one module per map layer behind `layers/registry.ts`; `app/` the panels, timeline, share link, feedback and analytics; `picture/` the share picture; `theme.css` the font and colours.
 - `pipeline/src/` – data fetch, snow model, satellite, forecast, history, health (`status.ts`).
 - `shared/` – types and code used by both; `shared/types.ts` is the data contract.
 - `fixtures/` – real API responses used by the tests.

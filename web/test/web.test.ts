@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CABIN_COLORS, cabinBearing, cabinBlocks, cabinGeoJson } from '../src/cabins.ts';
 import { Favourites } from '../src/favourites.ts';
@@ -5,8 +6,8 @@ import { GRADE_CLASSES, gradeColor, gradeLabel, gradeText, highestPoint, letterG
 import { snowColor, SNOW_CLASSES, NO_SNOW_SENSOR_COLOR } from '../src/colors.ts';
 import { forecastUrl } from '../src/forecast.ts';
 import { compass, fmtChange, formatAge, formatTimeShort, weatherText } from '../src/format.ts';
-import { routeSnow, routeSnowPoints } from '../src/snow.ts';
-import { parseHash, toHash, type ViewState } from '../src/viewState.ts';
+import { type PointSnow, routeSnow, routeSnowPoints, snowPasses, snowSeenText } from '../src/snow.ts';
+import { DEFAULT_EXAGGERATION, DEFAULT_LAYERS, LAYER_KEYS, parseHash, pictureHash, toHash, type ViewState } from '../src/viewState.ts';
 import { aerialLifts, fullProps, highestPoint as winterTop, inView, LIFT_COLOR, liftEnds, lineWidth, slopeColor, UNKNOWN_SLOPE_COLOR, winterColor, winterHtml, winterSub, winterTitle, type WinterFeature } from '../src/winter.ts';
 
 describe('forecastUrl', () => {
@@ -80,6 +81,34 @@ describe('view link', () => {
     expect(parseHash('')).toEqual({});
     // An empty layer list is a valid choice: everything off.
     expect(parseHash('#layers=').layers).toEqual([]);
+  });
+
+  it('keeps the defaults in step with the switches and the slider in index.html', () => {
+    const html = readFileSync('web/index.html', 'utf8');
+    const checked = LAYER_KEYS.filter((k) => new RegExp(`id="toggle-${k}"[^>]*checked`).test(html));
+    expect(checked).toEqual([...DEFAULT_LAYERS]);
+    expect(html).toMatch(new RegExp(`id="exaggeration"[^>]*value="${DEFAULT_EXAGGERATION}"`));
+  });
+
+  it('writes a short picture link that opens the same view', () => {
+    const hash = pictureHash(view);
+    // Forecast on, the default basemap, labels, hillshade and relief left out as off.
+    expect(hash).toBe('#map=10.40/46.4700/11.3540/340/60&x=1.5&l=forecast,-basemap,-labels,-hillshade,-relief&day=2026-10-18&f=5&sun=2026-10-21T06:30Z&s');
+    expect(parseHash(hash)).toEqual({ ...view, bearing: 340, layers: ['snow', 'stations', 'forecast'] });
+  });
+
+  it('leaves out the defaults in a picture link', () => {
+    const plain = { ...view, exaggeration: DEFAULT_EXAGGERATION, layers: [...DEFAULT_LAYERS], day: null, frame: null, sun: null };
+    expect(pictureHash(plain)).toBe('#map=10.40/46.4700/11.3540/340/60&s');
+    expect(parseHash(pictureHash(plain)).layers).toBeUndefined();
+    const story = { ...plain, layers: DEFAULT_LAYERS.filter((k) => k !== 'stations').concat('forecast') };
+    expect(pictureHash(story)).toBe('#map=10.40/46.4700/11.3540/340/60&l=forecast,-stations&s');
+    expect(parseHash('#l=forecast,-stations').layers).toEqual(['snow', 'forecast', 'basemap', 'labels', 'hillshade', 'relief']);
+  });
+
+  it('reads the absolute layer list when a link has both forms, and ignores unknown names', () => {
+    expect(parseHash('#layers=snow&l=forecast').layers).toEqual(['snow']);
+    expect(parseHash('#l=bogus,-nothing,-').layers).toEqual([...DEFAULT_LAYERS]);
   });
 });
 
@@ -212,6 +241,58 @@ describe('via ferratas', () => {
     expect(routeSnowPoints(values, points)).toEqual({
       route: { snow: 0.4, unseen: 0.2, lowestSnowM: 2050, maxDepthCm: 30 },
       points: ['bare', 'bare', 'snow', 'snow', 'unseen', null],
+      ages: [0, 0, 1, 1, null, null],
+    });
+  });
+
+  describe('dates the snow along a route by the passes that saw it', () => {
+    const pct = (x: number) => `${Math.round(x * 100)} %`;
+    // Ten points in the grid; ages are days before 21 Nov.
+    const along = (ages: (number | null)[]) => ({ points: ages.map((a) => (a === null ? 'unseen' : 'snow') as PointSnow), ages });
+    const text = (ages: (number | null)[], date = '2026-11-21') => snowSeenText(along(ages), date, 'track', pct);
+
+    it('gives one date when one pass saw every seen point', () => {
+      expect(text([0, 0, 0, 0, 0, 0, 0, 0, 0, null])).toEqual({ range: '21 Nov', passes: null });
+      // One pass, but not the newest of the picture: the line says so.
+      expect(text([3, 3, 3, null, null, null, null, null, null, null])).toEqual({
+        range: '18 Nov',
+        passes: 'Not seen on 21 Nov, the newest pass; 30 % seen 3 days before.',
+      });
+    });
+
+    it('gives the range, and no pass line when earlier passes saw a tenth or less', () => {
+      expect(text([0, 0, 0, 0, 0, 0, 0, 0, 0, 8])).toEqual({ range: '13–21 Nov', passes: null });
+    });
+
+    it('says how much the newest pass saw when earlier passes saw more than a tenth', () => {
+      expect(text([0, 0, 0, 3, 3, 3, 3, 5, 8, null])).toEqual({
+        range: '13–21 Nov',
+        passes: '30 % of the track seen on 21 Nov, 60 % 3–8 days before.',
+      });
+      expect(text([0, 0, 0, 0, 0, 0, 0, 0, 1, 1])?.passes).toBe('80 % of the track seen on 21 Nov, 20 % 1 day before.');
+    });
+
+    it('says so when the newest pass saw none of it', () => {
+      expect(text([3, 3, 3, 3, 3, 5, 8, 8, 8, null])).toEqual({
+        range: '13–18 Nov',
+        passes: 'Not seen on 21 Nov, the newest pass; 90 % seen 3–8 days before.',
+      });
+    });
+
+    it('writes a range across a month end with both months', () => {
+      expect(text([0, 6], '2026-11-03')?.range).toBe('28 Oct – 3 Nov');
+    });
+
+    it('gives nothing when no point was seen clearly or none is in the grid', () => {
+      expect(text([null, null])).toBeNull();
+      expect(snowSeenText({ points: [null, null], ages: [null, null] }, '2026-11-21', 'track', pct)).toBeNull();
+      expect(snowPasses({ points: ['snow', 'bare', 'unseen', null], ages: [0, 4, null, null] })).toEqual({
+        oldest: 4,
+        newest: 0,
+        onNewest: 1 / 3,
+        earlier: 1 / 3,
+        earlierDays: [4, 4],
+      });
     });
   });
 
