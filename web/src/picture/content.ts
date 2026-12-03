@@ -15,7 +15,7 @@ import { shownSnow, shownSnowValues } from '../layers/snow.ts';
 import { latestStations } from '../layers/stations.ts';
 import { pointSnowState } from '../snow.ts';
 import { LAYER_KEYS, type LayerKey } from '../viewState.ts';
-import type { PictureContent, PictureFormat } from './layout.ts';
+import { FORMATS, type PictureContent, type PictureFormat } from './layout.ts';
 import type { PictureSpec } from './render.ts';
 import {
   type HeroKind,
@@ -190,9 +190,9 @@ export async function viewPicture(c: PictureChoices, map: maplibregl.Map, select
   const kind = heroKind(layers);
   // The part of the screen the picture shows: the whole map, or the outline set with "Adjust view".
   const el = map.getContainer();
+  // The picture keeps the ground width of the screen (or of the outline) and has its own shape.
   const w = c.viewWidth ?? el.clientWidth;
-  const ratio = c.viewWidth ? c.viewWidth / el.clientWidth : 1;
-  const h = el.clientHeight * ratio;
+  const h = (w * FORMATS[c.format].h) / FORMATS[c.format].w;
   const box = { x: (el.clientWidth - w) / 2, y: (el.clientHeight - h) / 2, w, h };
   const points = samplePoints(map, box);
   const hero = kind && c.numbers ? await heroValue(kind, map, points, box, selected) : { value: null, here: false };

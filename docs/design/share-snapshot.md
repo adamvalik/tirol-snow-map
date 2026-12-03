@@ -193,6 +193,8 @@ For a code to survive Strava and WhatsApp compression and be scanned off another
 2. A sheet over the map with: a **live preview** (the real picture, scaled), **format** chips (3:4, Story, Square, Wide), **title** text field, toggles for **numbers**, **QR**, and for tracks **hide start and end** and **snow on the tour day** (when there is a time), and **Adjust view** (closes the sheet, the map shows the frame's outline, "Done" returns).
 3. **Share** on phones, **Download** on desktop, **Copy image** where the Clipboard API takes images.
 
+The share sheet gets the picture and a text: the title and the picture link. Chats (Messenger, WhatsApp) send it as the message or caption; Instagram, Strava and Photos take only the picture, so the link is also copied. Strava takes a picture only on an existing activity, so there it goes through Photos ("Save image"). Before Dec 3 the share passed the title alone, which Messenger sent without the link.
+
 Rendering starts as soon as the sheet opens and again after each change (debounced). The Share button is enabled when the picture is ready, and its click calls `navigator.share({ files: [jpeg], title })` before anything else is awaited: browsers allow share only within a few seconds of the tap ("transient activation"), and a render can take longer than that. Clipboard write of the link goes right before the share call; check on iOS that both are allowed from one tap, otherwise offer "Copy link" in the sheet after sharing.
 
 File: JPEG at quality 0.9 (the mock-ups are 150–370 KB; a PNG of terrain is several MB and every platform recompresses anyway), named `cimamap-seiser-alm-schlern-2026-10-18.jpg`.
@@ -202,7 +204,7 @@ File: JPEG at quality 0.9 (the mock-ups are 150–370 KB; a PNG of terrain is se
 - The sheet covers the whole screen with the map's floor colour, so the map resized behind it never shows. On wider screens the preview is on the left and the choices on the right; on phones they stack, with the buttons along the bottom.
 - With a track on the map, "Your track" and "This view" choose the kind of picture; the track is the default. Without a track there is no choice.
 - "Snow on the day of the tour" is offered only when that day is an earlier day of the timeline; it moves the timeline there, as a tap on that day would.
-- "Adjust view" hides everything but the map and draws the picture's outline, the largest of its shape that fits; Done keeps that camera (the capture shows what was in the outline), Cancel goes back. A new format drops the adjusted camera, since the outline had the old shape.
+- "Adjust view" hides everything but the map, and the map itself takes the picture's shape, the largest that fits, at the picture's camera. With a tilted camera the view depends on the map's shape, so an outline over the full map showed something else than the picture; and the map was where it had been before the sheet, not at the picture's camera (found on an iPhone, Dec 3). Done keeps the camera (the capture shows what was in the frame), Cancel puts the map back. A new format drops the adjusted camera, since the frame had the old shape.
 - Copy image (a PNG, the type clipboards take) only on computers; on phones the system share sheet does that.
 - A new title, the numbers or the QR code switched only repaint the frame when the free box stays the same: the last capture is reused (`render.ts`).
 - When the capture runs out of time the preview says "The map did not finish loading." with Try again.
