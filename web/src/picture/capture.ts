@@ -30,7 +30,7 @@ import type { Box } from './layout.ts';
 /** The design's limit for each wait: for the camera to settle, for each `idle`, for the frame. */
 export const CAPTURE_LIMIT_MS = 60_000;
 /** Pixels drawn per CSS pixel of the resized map: a 1080 px picture comes from a 540 px map. */
-const RATIO = 2;
+export const RATIO = 2;
 /** The ridge check and the fit look at no more points than this along a long track. */
 const MAX_SAMPLES = 300;
 /** The fit stops after this many rounds, wherever the track is. */
@@ -98,6 +98,8 @@ export interface CaptureResult {
    * started from: for the picture link and for "Adjust view".
    */
   camera: { center: [number, number]; zoom: number; bearing: number; pitch: number };
+  /** The same camera with the zoom of the picture itself: "Adjust view" starts from it. */
+  pictureCamera: { center: [number, number]; zoom: number; bearing: number; pitch: number };
   fit: FitLog | null;
   ms: number;
 }
@@ -230,6 +232,7 @@ async function capture(map: maplibregl.Map, req: CaptureRequest): Promise<Captur
       canvas,
       points,
       camera: { center: [c.lng, c.lat], zoom: map.getZoom() - Math.log2(w / RATIO / screenWidth), bearing: map.getBearing(), pitch: map.getPitch() },
+      pictureCamera: { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() },
       fit,
       ms: Math.round(performance.now() - started),
     };

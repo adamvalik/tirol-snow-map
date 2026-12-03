@@ -3375,13 +3375,17 @@ body.picture-adjusting > :not(#map, .ps-outline, .ps-adjust-bar, script) {
   visibility: hidden;
 }
 
+/* The map itself has the picture's shape (picture/sheet.ts, adjust); dark around it. */
+body.picture-adjusting {
+  background: #0c1622;
+}
+
 .ps-outline {
   position: fixed;
   z-index: 7;
   pointer-events: none;
   border: 2px solid #fff;
-  border-radius: 4px;
-  box-shadow: 0 0 0 100vmax rgb(12 22 34 / 0.45);
+  border-radius: 2px;
 }
 
 .ps-adjust-bar {

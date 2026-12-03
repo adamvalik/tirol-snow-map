@@ -13,7 +13,7 @@ import { toast } from '../app/toast.ts';
 import { escapeHtml } from '../format.ts';
 import { gpxTrack } from '../layers/gpx.ts';
 import { pictureHash } from '../viewState.ts';
-import { CaptureTimeout } from './capture.ts';
+import { CaptureTimeout, RATIO } from './capture.ts';
 import { type PictureChoices, type PictureRequest, trackPicture, viewPicture } from './content.ts';
 import { toJpeg } from './frame.ts';
 import { FORMATS, type PictureFormat } from './layout.ts';
@@ -78,7 +78,8 @@ class Sheet {
   private job: AbortController | null = null;
   private timer: number | undefined;
   private readonly tourDay: string | null;
-  private outline: HTMLElement | null = null;
+  /** Leaves "Adjust view" as Cancel does, while it is open. */
+  private leaveAdjust: (() => void) | null = null;
 
   constructor(private readonly o: Open) {
     const t = gpxTrack();
@@ -306,10 +307,11 @@ class Sheet {
       const ok = await copied;
       toast(ok ? `${what} Link copied: paste it in the activity description or as a link sticker.` : what, { icon: icon('check-circle', 18), tone: 'ok' });
     };
+    const title = this.choices.title ?? this.request?.title ?? 'Cima Map';
     this.counted();
     if (canShareFiles()) {
       navigator
-        .share({ files: [file], title: this.choices.title ?? this.request?.title ?? 'Cima Map' })
+        .share({ files: [file], title })
         .then(() => done('Picture shared.'))
         .catch((e: unknown) => {
           if (e instanceof DOMException && e.name === 'AbortError') return;
@@ -342,49 +344,68 @@ class Sheet {
   }
 
   /**
-   * "Adjust view": the sheet steps aside and the map shows the picture's outline. Pan, zoom and turn
-   * the map; Done keeps that camera for the picture.
+   * "Adjust view": the sheet steps aside and the map itself takes the picture's shape, at the
+   * picture's camera, so what it shows is what the picture shows (with a tilted camera the view
+   * depends on the map's shape, so an outline over the full map would only come close). Pan, zoom
+   * and turn; Done keeps that camera for the picture, Cancel puts the map back.
    */
   private adjust() {
     this.job?.abort();
     window.clearTimeout(this.timer);
-    const map = this.o.map.getContainer();
+    const map = this.o.map;
+    const el = map.getContainer();
     const { w, h } = FORMATS[this.choices.format];
-    // The largest outline of the picture's shape that fits the map with room for the bar below.
-    const width = Math.min(map.clientWidth - 48, ((map.clientHeight - 200) * w) / h);
-    const rect = map.getBoundingClientRect();
+    // The largest of the picture's shape that fits the screen, with room for the bar below.
+    const width = Math.round(Math.min(window.innerWidth - 32, ((window.innerHeight - 140) * w) / h));
+    const height = Math.round((width * h) / w);
+    const left = Math.round((window.innerWidth - width) / 2);
+    const top = Math.max(16, Math.round((window.innerHeight - 110 - height) / 2));
+    const before = {
+      style: el.getAttribute('style'),
+      minZoom: map.getMinZoom(),
+      camera: { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() },
+    };
     this.el.hidden = true;
     document.body.classList.add('picture-adjusting');
+    Object.assign(el.style, { inset: 'auto', left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+    // A picture of the whole island lies under the app's own minimum zoom.
+    map.setMinZoom(Math.min(before.minZoom, 5));
+    map.resize();
+    const pic = this.picture?.capture.pictureCamera;
+    if (pic) map.jumpTo({ center: pic.center, bearing: pic.bearing, pitch: pic.pitch, zoom: pic.zoom - Math.log2(w / RATIO / width) });
     const outline = document.createElement('div');
     outline.className = 'ps-outline';
-    Object.assign(outline.style, {
-      width: `${width}px`,
-      height: `${(width * h) / w}px`,
-      left: `${rect.left + (rect.width - width) / 2}px`,
-      top: `${rect.top + (rect.height - (width * h) / w) / 2}px`,
-    });
+    Object.assign(outline.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
     const bar = document.createElement('div');
     bar.className = 'ps-adjust-bar';
     bar.innerHTML = `<span>Move the map to frame the picture.</span>
       <button type="button" class="btn" data-adjust="cancel">Cancel</button>
       <button type="button" class="btn ps-primary" data-adjust="done">Done</button>`;
     document.body.append(outline, bar);
-    this.outline = outline;
-    bar.querySelector<HTMLElement>('[data-adjust="done"]')!.focus();
-    bar.addEventListener('click', (e) => {
-      const which = (e.target as Element).closest<HTMLElement>('[data-adjust]')?.dataset.adjust;
-      if (!which) return;
+    const finish = (which: 'done' | 'cancel') => {
+      if (before.style === null) el.removeAttribute('style');
+      else el.setAttribute('style', before.style);
+      map.resize();
       if (which === 'done') {
+        // The map is back at full size with the same camera; the capture shows the part that
+        // was in the outline.
         this.choices.keepCamera = true;
         this.choices.viewWidth = width;
-      }
+      } else map.jumpTo(before.camera);
+      map.setMinZoom(before.minZoom);
       outline.remove();
       bar.remove();
-      this.outline = null;
+      this.leaveAdjust = null;
       document.body.classList.remove('picture-adjusting');
       this.el.hidden = false;
       this.q<HTMLElement>('[data-ps-adjust]')!.focus();
       this.changed(0, which === 'done');
+    };
+    this.leaveAdjust = () => finish('cancel');
+    bar.querySelector<HTMLElement>('[data-adjust="done"]')!.focus();
+    bar.addEventListener('click', (e) => {
+      const which = (e.target as Element).closest<HTMLElement>('[data-adjust]')?.dataset.adjust;
+      if (which === 'done' || which === 'cancel') finish(which);
     });
   }
 
@@ -392,7 +413,7 @@ class Sheet {
     this.job?.abort();
     window.clearTimeout(this.timer);
     if (this.jpeg) URL.revokeObjectURL(this.jpeg.url);
-    this.outline?.remove();
+    this.leaveAdjust?.();
     this.el.remove();
     document.body.classList.remove('picture-open', 'picture-adjusting');
     current = null;
