@@ -29,6 +29,7 @@ A merge without a version bump only deploys. If the release job fails, the next 
 
 | Version | Date | What |
 | --- | --- | --- |
+| `v1.1.0` | Dec 3, 2026 | Share a picture of your track or the view (for Strava, Instagram or a chat, with the numbers, the elevation profile and the snow along it), the map takes shape at once and shows how far it has loaded, the snow along a route is dated by the satellite passes that saw it, a tip on phones for adding Cima Map to the home screen, on a computer each data age opens where that data comes from, clearer help when a device cannot show the map, the map no longer waits forever after a failed download |
 | `v1.0.0` | Nov 25, 2026 | Cima Map is public (free, no account, no ads), on Instagram as @cimamap, found in search engines by its name |
 | `v0.3.3` | Nov 24, 2026 | South Tyrol Snow Map is now Cima Map at cimamap.com, a new logo (one summit in sun and shade, on the home screen, in the header and in About), old github.io links lead to the new address |
 | `v0.3.2` | Nov 22, 2026 | Link previews in chats show where the snow is (the main ridge above Meran), visits counted by where the link was posted (no personal data), clearer messages about the data (how old it is instead of a raw error, and why the satellite picture is from that day, with the passes it checked), the snow forecast stays fresh when the weather service is busy, the new-snow note stays with a Hide depth button to undo Show depth |
