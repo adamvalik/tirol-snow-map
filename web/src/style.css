@@ -2084,6 +2084,61 @@ details[open] > .act .caret {
   font-weight: 600;
 }
 
+/* --- Home screen hint on phones (app/install.ts) ------------------------------ */
+
+.install-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+.install-card {
+  margin-top: 12px;
+}
+
+.install-about {
+  padding: 10px 6px 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.install-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--on);
+  color: var(--accent);
+}
+
+.install-text {
+  flex: 1;
+  padding-top: 5px;
+}
+
+.install-text strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.install-text .link-btn {
+  font-size: inherit;
+}
+
+.install-hint .icon-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-top: -1px;
+  color: var(--muted);
+}
+
 /* --- Timeline ---------------------------------------------------------------- */
 
 .timeline {
