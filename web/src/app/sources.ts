@@ -141,7 +141,7 @@ function render() {
 
   const softwareBody = `<p>${ext('https://maplibre.org/', 'MapLibre GL JS')} (BSD-3-Clause), sun position by
     ${ext('https://github.com/mourner/suncalc', 'SunCalc')} (BSD-2-Clause). Type: Barlow and, on the map, Noto Sans (both OFL).
-    Icons: ${ext('https://phosphoricons.com/', 'Phosphor')} (MIT).</p>`;
+    Icons: ${ext('https://phosphoricons.com/', 'Phosphor')} (MIT). QR codes in share pictures: ${ext('https://github.com/unjs/uqr', 'uqr')} (MIT).</p>`;
 
   const runs = statusFile ? '3 updates a day' : '';
   $('sources-body').innerHTML = `
