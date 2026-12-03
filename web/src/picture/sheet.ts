@@ -311,7 +311,9 @@ class Sheet {
     this.counted();
     if (canShareFiles()) {
       navigator
-        .share({ files: [file], title })
+        // The text goes along as the message or caption in chats (Messenger, WhatsApp); apps that
+        // only take a picture (Instagram, Strava, Photos) leave it out, and the link is copied too.
+        .share({ files: [file], text: link ? `${title}\n${link}` : title })
         .then(() => done('Picture shared.'))
         .catch((e: unknown) => {
           if (e instanceof DOMException && e.name === 'AbortError') return;
