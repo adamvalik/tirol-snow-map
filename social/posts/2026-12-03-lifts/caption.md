@@ -56,3 +56,4 @@ Lifts in 3D on the map
 
 ## Posted
 
+- Thu 3 Dec 2026, the cut version without Meran 2000.
