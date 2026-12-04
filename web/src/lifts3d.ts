@@ -1,7 +1,9 @@
-// Aerial lifts in 3D, built from fill-extrusion blocks like the bivouac cabins (cabins.ts): a
-// station at each end, a pylon with a cross-arm at every mapped pylon (or evenly spaced where OSM
-// maps none), two cables between the cross-arms, and the carriers hanging from them: cabins on
-// gondolas and cable cars, chairs on chairlifts, both in turn on mixed lifts.
+// Lifts in 3D, built from fill-extrusion blocks like the bivouac cabins (cabins.ts): a station at
+// each end, a pylon with a cross-arm at every mapped pylon (or evenly spaced where OSM maps none),
+// two cables between the cross-arms, and the carriers hanging from them: cabins on gondolas and
+// cable cars, chairs on chairlifts, both in turn on mixed lifts. Drag lifts (T-bars, J-bars,
+// platters) are the same, smaller (DRAG_3D), with their hangers: pulled down to the snow on the
+// way up, folded up on the way down.
 //
 // A fill-extrusion stands on the terrain the map draws (exaggerated with "Terrain height"), and
 // its base and height are metres above that ground. So the cables are cut into short pieces, and
@@ -53,6 +55,28 @@ export const LIFT_3D = {
   angleStation: 10,
 } as const;
 
+/**
+ * Drag lifts: low pylons and a small station, the cable loop close to the line, and hangers on it.
+ * Pylons, stations and hangers are drawn about twice life, so they show from a few hundred metres.
+ */
+export const DRAG_3D = {
+  ...LIFT_3D,
+  pylonHeight: 10,
+  pylonWidth: 2,
+  track: 2.2,
+  armThickness: 1,
+  cableWidth: 0.8,
+  cableThickness: 0.5,
+  sag: 0.01,
+  station: { width: 9, length: 12, height: 5, cable: 6 },
+  span: 120,
+  /**
+   * A hanger: its rope, the bar (or the platter's disc) and how thick it is, its height above the
+   * snow on the way up, its length folded up on the way down, and the spacing along the cable.
+   */
+  hanger: { rope: 0.6, bar: 3.6, disc: 2, thickness: 0.7, ride: 1, folded: 2.5, spacing: 25 },
+} as const;
+
 export const LIFT_3D_COLORS = {
   pylon: '#868e96',
   arm: '#495057',
@@ -63,6 +87,7 @@ export const LIFT_3D_COLORS = {
   cabinRoof: '#343a40',
   chair: '#1c7ed6',
   hood: '#f59f00',
+  hanger: '#e8590c',
 } as const;
 
 export type Ground = (lon: number, lat: number) => number | null;
@@ -93,7 +118,8 @@ export type Block = Feature<Polygon, { id: string; base: number; height: number;
 
 /** What hangs on the cable: from the OSM aerialway type, seats per chair and a weather hood. */
 export interface Carriers {
-  kind: 'cabin' | 'chair' | 'mixed';
+  /** Aerial lifts: cabin, chair, mixed. Drag lifts: the hanger's T-bar, J-bar or platter. */
+  kind: 'cabin' | 'chair' | 'mixed' | 'tbar' | 'jbar' | 'platter';
   seats?: number | null;
   bubble?: boolean;
 }
@@ -104,12 +130,24 @@ export interface Carriers {
  */
 export type Detail = 'coarse' | 'medium' | 'fine';
 
-/** Chairs for chairlifts, both for mixed lifts, cabins for the rest. */
+const CARRIERS: Record<string, Carriers['kind']> = {
+  chair_lift: 'chair',
+  mixed_lift: 'mixed',
+  't-bar': 'tbar',
+  drag_lift: 'tbar',
+  'j-bar': 'jbar',
+  platter: 'platter',
+};
+
+/** Chairs for chairlifts, both for mixed lifts, the hanger for drag lifts, cabins for the rest. */
 export const carriersFor = (lift: string | null, seats: number | null = null, bubble = false): Carriers => ({
-  kind: lift === 'chair_lift' ? 'chair' : lift === 'mixed_lift' ? 'mixed' : 'cabin',
+  kind: CARRIERS[lift ?? ''] ?? 'cabin',
   seats,
   bubble,
 });
+
+/** Drag lifts are drawn smaller, with hangers instead of cabins or chairs. */
+export const isDrag = (c: Carriers) => c.kind === 'tbar' || c.kind === 'jbar' || c.kind === 'platter';
 
 /** Local metres east and north of `origin`, and back. */
 function frame(origin: Pos) {
@@ -130,8 +168,15 @@ function turnDeg(a: Pos, b: Pos, c: Pos): number {
   return ((d > Math.PI ? 2 * Math.PI - d : d) * 180) / Math.PI;
 }
 
-/** Supports along the line, bottom to top: the stations, the angle stations and the pylons. */
-export function supports(line: readonly Pos[], pylons: readonly Pos[] | null): { at: [number, number]; d: number; station: boolean }[] {
+/**
+ * Supports along the line, bottom to top: the stations, the angle stations and the pylons, spaced
+ * at most `span` metres apart where OSM maps no pylons.
+ */
+export function supports(
+  line: readonly Pos[],
+  pylons: readonly Pos[] | null,
+  span: number = LIFT_3D.span,
+): { at: [number, number]; d: number; station: boolean }[] {
   // Distance along the line of each vertex.
   const dist = [0];
   for (let i = 1; i < line.length; i++) dist.push(dist[i - 1] + distanceM(line[i - 1], line[i]));
@@ -173,7 +218,7 @@ export function supports(line: readonly Pos[], pylons: readonly Pos[] | null): {
     const ends = out.filter((s) => s.station).map((s) => s.d).sort((a, b) => a - b);
     for (let j = 1; j < ends.length; j++) {
       const [d0, d1] = [ends[j - 1], ends[j]];
-      const n = Math.ceil((d1 - d0) / LIFT_3D.span);
+      const n = Math.ceil((d1 - d0) / span);
       for (let k = 1; k < n; k++) {
         const d = d0 + ((d1 - d0) * k) / n;
         out.push({ at: pointAt(d), d, station: false });
@@ -201,7 +246,8 @@ export function liftBlocks(
   detail: Detail = 'fine',
 ): Block[] | null {
   if (line.length < 2) return null;
-  const s = LIFT_3D;
+  const drag = isDrag(carriers);
+  const s = drag ? DRAG_3D : LIFT_3D;
   const blocks: Block[] = [];
   const f = frame(line[0]);
   /** A box around a centre point, turned along `dir` (unit vector east, north): `len` along, `wid` across. */
@@ -216,9 +262,9 @@ export function liftBlocks(
   const seats = Math.min(Math.max(carriers.seats ?? s.chair.defaultSeats, 1), 8);
   const chairWidth = seats * s.chair.seat;
   // Wide chairs need the cables further apart, so the chairs on the two cables pass each other.
-  const track = carriers.kind === 'cabin' ? s.track : Math.max(s.track, chairWidth / 2 + 1.5);
+  const track = carriers.kind === 'chair' || carriers.kind === 'mixed' ? Math.max(s.track, chairWidth / 2 + 1.5) : s.track;
 
-  const sup = supports(line, pylons);
+  const sup = supports(line, pylons, s.span);
   const ground: number[] = [];
   for (const p of sup) {
     const g = groundAt(p.at[0], p.at[1]);
@@ -270,10 +316,31 @@ export function liftBlocks(
     box(...at(-c.depth / 2), travel, c.bar, chairWidth, seatBase, seatBase + c.back, LIFT_3D_COLORS.chair);
     if (carriers.bubble) box(...at(-0.3), travel, c.depth + 1, chairWidth + 0.6, seatBase + c.back, seatBase + c.back + c.bar, LIFT_3D_COLORS.hood);
   };
-  // Further out ("coarse") chairs are a pixel or two and are left out, and cabins hang half as often.
+  /**
+   * A drag lift's hanger: on the way up (`up`) pulled down to the snow with its bar across the
+   * track (half of it for a J-bar, a disc for a platter), on the way down folded up under the cable.
+   */
+  const hanger = (cx: number, cy: number, travel: [number, number], cable: number, up: boolean) => {
+    const h = DRAG_3D.hanger;
+    const bottom = up ? h.ride : cable - h.folded;
+    if (bottom < 0.5 || cable - bottom < 1) return;
+    box(cx, cy, travel, h.rope, h.rope, bottom + h.thickness, cable, LIFT_3D_COLORS.arm);
+    if (carriers.kind === 'platter') {
+      box(cx, cy, travel, h.disc, h.disc, bottom, bottom + h.thickness, LIFT_3D_COLORS.hanger);
+    } else {
+      // A J-bar is the half of a T on the rider's side.
+      const half = carriers.kind === 'jbar';
+      const [ax, ay] = [-travel[1], travel[0]];
+      const shift = half ? h.bar / 4 : 0;
+      box(cx + ax * shift, cy + ay * shift, travel, h.thickness, half ? h.bar / 2 : h.bar, bottom, bottom + h.thickness, LIFT_3D_COLORS.hanger);
+    }
+  };
+  // Further out ("coarse") chairs and hangers are a pixel or two and are left out, and cabins hang half as often.
   const coarse = detail === 'coarse';
   const showChairs = !coarse;
-  const spacing = (carriers.kind === 'chair' ? s.chair.spacing : carriers.kind === 'mixed' ? s.cabin.spacing / 2 : s.cabin.spacing) * (coarse ? 2 : 1);
+  const spacing = drag
+    ? DRAG_3D.hanger.spacing
+    : (carriers.kind === 'chair' ? s.chair.spacing : carriers.kind === 'mixed' ? s.cabin.spacing / 2 : s.cabin.spacing) * (coarse ? 2 : 1);
 
   // Cables in short pieces, with carriers every so often on each track (staggered between the two).
   for (let i = 1; i < sup.length; i++) {
@@ -316,16 +383,21 @@ export function liftBlocks(
     // track on the left of the line goes up, the other comes down.
     const d0 = sup[i - 1].d;
     const d1 = sup[i].d;
-    if (carriers.kind === 'chair' && !showChairs) continue;
+    if ((carriers.kind === 'chair' || drag) && !showChairs) continue;
     for (const side of [-1, 1]) {
       const phase = side === 1 ? 0 : spacing / 2;
       const travel: [number, number] = side === 1 ? dir : [-dir[0], -dir[1]];
       for (let d = Math.ceil((d0 - phase) / spacing) * spacing + phase; d < d1; d += spacing) {
         const t = (d - d0) / (d1 - d0);
         // Keep clear of the stations and pylons.
-        if (t * span < 15 || (1 - t) * span < 15) continue;
+        const keep = drag ? 6 : 15;
+        if (t * span < keep || (1 - t) * span < keep) continue;
         const [cx, cy] = [ax + (bx - ax) * t + across[0] * track * side, ay + (by - ay) * t + across[1] * track * side];
         const cable = Math.max(s.clearance, top[i - 1] + (top[i] - top[i - 1]) * t - 4 * s.sag * span * t * (1 - t) - groundAlong(t));
+        if (drag) {
+          hanger(cx, cy, travel, cable, side === 1);
+          continue;
+        }
         // A mixed lift alternates: a cabin, then chairs, by its place on the cable.
         const isChair = carriers.kind === 'chair' || (carriers.kind === 'mixed' && Math.round((d - phase) / spacing) % 2 === 1);
         if (isChair) {

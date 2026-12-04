@@ -86,9 +86,12 @@ export type WinterFeature = Feature<LineString | MultiLineString | Polygon | Mul
 
 const SOURCE = 'winter';
 const LIFT_3D = 'winter-lift-3d';
-/** Zoom from which aerial lifts stand in 3D (lifts3d.ts) above their lines. */
+/** Zoom from which aerial and drag lifts stand in 3D (lifts3d.ts) above their lines. */
 export const LIFT_3D_ZOOM = 13.3;
-/** At most this many lifts are built in 3D at once, the ones nearest the centre of the view. */
+/**
+ * At most this many aerial lifts, and as many drag lifts, are built in 3D at once, the ones nearest
+ * the centre of the view. Drag lifts count apart, so the many of them never push a gondola out.
+ */
 const LIFT_3D_MAX = 30;
 /** Zooms from which the lifts get chairs and every cabin, and then smooth cables (lifts3d.ts, `Detail`). */
 const LIFT_3D_DETAIL_ZOOM = { medium: 14.3, fine: 15.3 };
@@ -119,6 +122,12 @@ export const SKITOUR_COLOR = '#495057';
 
 /** Aerial lifts hang on a cable; the rest pull skiers along the snow and are drawn dashed. */
 export const AERIAL_LIFTS = ['cable_car', 'gondola', 'mixed_lift', 'chair_lift'];
+/**
+ * Surface lifts on pylons, also in 3D when zoomed in. Rope tows and magic carpets have no pylons
+ * and stay dashed lines.
+ */
+export const DRAG_LIFTS = ['t-bar', 'j-bar', 'platter', 'drag_lift'];
+const LIFTS_3D = [...AERIAL_LIFTS, ...DRAG_LIFTS];
 
 const LIFT_WORDS: Record<string, string> = {
   cable_car: 'Cable car',
@@ -393,8 +402,8 @@ export function addWinterLayer(map: maplibregl.Map, onSelect: (f: WinterFeature)
   );
 
   let features: Map<string, WinterFeature> | null = null;
-  /** The aerial lifts with their line and its box, built once the file is loaded, for the 3D lifts. */
-  let aerial: AerialLift[] = [];
+  /** The lifts drawn in 3D with their line and its box, built once the file is loaded. */
+  let lifts3d: Lift3d[] = [];
   let loading: Promise<void> | null = null;
   let wanted = false;
   let kindsShown: readonly WinterKind[] = WINTER_KINDS;
@@ -418,7 +427,7 @@ export function addWinterLayer(map: maplibregl.Map, onSelect: (f: WinterFeature)
           f.properties = Object.assign(p, { label: p.name || p.ref ? winterTitle(p) : '' });
         }
         features = new Map(fc.features.map((f) => [f.properties.id, f as WinterFeature]));
-        aerial = aerialLifts([...features.values()]);
+        lifts3d = liftsIn3d([...features.values()]);
         (map.getSource(SOURCE) as maplibregl.GeoJSONSource).setData(fc);
         (map.getSource(`${SOURCE}-ends`) as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: liftEnds([...features.values()]) });
       })
@@ -476,11 +485,10 @@ export function addWinterLayer(map: maplibregl.Map, onSelect: (f: WinterFeature)
     const cosLat = Math.cos((center.lat * Math.PI) / 180);
     const near = (line: readonly number[][]) => Math.min(...line.map(([lon, lat]) => Math.hypot((lon - center.lng) * cosLat, lat - center.lat)));
     // The boxes rule out the lifts far from the view before any of their points is looked at.
-    const lifts = inView(aerial, b)
-      .map((l) => ({ l, d: near(l.line) }))
-      .sort((x, y) => x.d - y.d)
-      .slice(0, LIFT_3D_MAX)
-      .map((x) => x.l);
+    const lifts = nearest(
+      inView(lifts3d, b).map((l) => ({ l, d: near(l.line) })),
+      LIFT_3D_MAX,
+    );
     const exaggeration = map.getTerrain()?.exaggeration ?? 1;
     const z = map.getZoom();
     const detail: Detail = z >= LIFT_3D_DETAIL_ZOOM.fine ? 'fine' : z >= LIFT_3D_DETAIL_ZOOM.medium ? 'medium' : 'coarse';
@@ -569,33 +577,42 @@ export function addWinterLayer(map: maplibregl.Map, onSelect: (f: WinterFeature)
   };
 }
 
-/** An aerial lift drawn in 3D: the feature, its line and the line's box [west, south, east, north]. */
-export interface AerialLift {
+/** A lift drawn in 3D: the feature, its line and the line's box [west, south, east, north]. */
+export interface Lift3d {
   f: WinterFeature;
   line: number[][];
   box: [number, number, number, number];
+  drag: boolean;
 }
 
-/** The aerial lifts drawn as one line, each with its box. */
-export function aerialLifts(features: Iterable<WinterFeature>): AerialLift[] {
-  const out: AerialLift[] = [];
+/** The aerial and drag lifts drawn as one line, each with its box. */
+export function liftsIn3d(features: Iterable<WinterFeature>): Lift3d[] {
+  const out: Lift3d[] = [];
   for (const f of features) {
-    if (f.properties.kind !== 'lift' || !AERIAL_LIFTS.includes(f.properties.lift ?? '') || f.geometry.type !== 'LineString') continue;
+    if (f.properties.kind !== 'lift' || !LIFTS_3D.includes(f.properties.lift ?? '') || f.geometry.type !== 'LineString') continue;
     const line = f.geometry.coordinates;
-    const box: AerialLift['box'] = [Infinity, Infinity, -Infinity, -Infinity];
+    const box: Lift3d['box'] = [Infinity, Infinity, -Infinity, -Infinity];
     for (const [lon, lat] of line) {
       box[0] = Math.min(box[0], lon);
       box[1] = Math.min(box[1], lat);
       box[2] = Math.max(box[2], lon);
       box[3] = Math.max(box[3], lat);
     }
-    out.push({ f, line, box });
+    out.push({ f, line, box, drag: DRAG_LIFTS.includes(f.properties.lift ?? '') });
   }
   return out;
 }
 
+/** The `max` nearest aerial lifts and the `max` nearest drag lifts, nearest first. */
+export function nearest(lifts: readonly { l: Lift3d; d: number }[], max: number): Lift3d[] {
+  const sorted = [...lifts].sort((x, y) => x.d - y.d);
+  const aerial = sorted.filter((x) => !x.l.drag).slice(0, max);
+  const drag = sorted.filter((x) => x.l.drag).slice(0, max);
+  return [...aerial, ...drag].sort((x, y) => x.d - y.d).map((x) => x.l);
+}
+
 /** The lifts with a point in the view or a line across it; those whose box misses the view are skipped first. */
-export function inView(lifts: readonly AerialLift[], b: maplibregl.LngLatBounds): AerialLift[] {
+export function inView(lifts: readonly Lift3d[], b: maplibregl.LngLatBounds): Lift3d[] {
   const [w, s, e, n] = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
   return lifts.filter(
     ({ line, box }) => box[0] <= e && box[2] >= w && box[1] <= n && box[3] >= s && (line.some(([lon, lat]) => b.contains([lon, lat])) || crosses(b, line)),
