@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STATION_BBOX } from '../src/config.ts';
 import { mergeStations } from '../src/merge.ts';
 import { cleanSnowChange, cleanSnowDepth, romeOffsetMinutes, type RawStation } from '../src/raw.ts';
-import { newestLineaDate, parseLinea, parseLineaDate } from '../src/sources/linea.ts';
+import { lineaFromCombined, newestLineaDate, parseLinea, parseLineaDate } from '../src/sources/linea.ts';
 import { parseProvince, parseProvinceDate } from '../src/sources/provinceBz.ts';
 
 const fixture = (p: string) => JSON.parse(readFileSync(new URL(`../../fixtures/${p}`, import.meta.url), 'utf8'));
@@ -105,6 +105,15 @@ describe('Euregio linea feed', () => {
     expect(newestLineaDate(frozen)).toBe('2026-10-15T08:00:00.000Z');
     expect(newestLineaDate({ features: [] })).toBeNull();
   });
+
+  it('takes a provider with a frozen feed from the combined feed', () => {
+    const combined = fixture('euregio/linea-stations-bbox.geojson');
+    const picked = lineaFromCombined(combined, ['IT-32-BZ', 'NOWHERE'], opts);
+    expect([...picked.keys()]).toEqual(['IT-32-BZ']);
+    const bz = picked.get('IT-32-BZ')!;
+    expect(bz).toEqual(linea.filter((s) => s.provider === 'IT-32-BZ'));
+    expect(bz.length).toBeGreaterThan(50);
+  });
 });
 
 describe('snow depth cleaning', () => {
@@ -193,6 +202,15 @@ describe('mergeStations', () => {
     expect(mergeStations([[base, summit]])).toHaveLength(2);
     const sameProvider = { ...base, code: 'C', lon: 11.5005 };
     expect(mergeStations([[base, sameProvider]])).toHaveLength(2);
+  });
+
+  it('merges South Tyrol stations by their province code, whatever height the feed gives', () => {
+    const copy: RawStation = { ...base, source: 'euregio-linea', provider: 'IT-32-BZ', code: 'IT-32-BZ/A', elevation: 2128 };
+    const [s, ...rest] = mergeStations([[base], [copy]]);
+    expect(rest).toHaveLength(0);
+    expect(s.elevation).toBe(2000); // the province's height
+    const elsewhere = { ...copy, lon: 11.52 }; // ~1.5 km away
+    expect(mergeStations([[base], [elsewhere]])).toHaveLength(2);
   });
 
   it('collapses the three copies of a provincial station in the real fixtures', () => {

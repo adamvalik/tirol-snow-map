@@ -8,7 +8,7 @@ import { forecastUrl } from '../src/forecast.ts';
 import { compass, fmtChange, formatAge, formatTimeShort, weatherText } from '../src/format.ts';
 import { type PointSnow, routeSnow, routeSnowPoints, snowPasses, snowSeenText } from '../src/snow.ts';
 import { DEFAULT_EXAGGERATION, DEFAULT_LAYERS, LAYER_KEYS, parseHash, pictureHash, toHash, type ViewState } from '../src/viewState.ts';
-import { aerialLifts, fullProps, highestPoint as winterTop, inView, LIFT_COLOR, liftEnds, lineWidth, slopeColor, UNKNOWN_SLOPE_COLOR, winterColor, winterHtml, winterSub, winterTitle, type WinterFeature } from '../src/winter.ts';
+import { fullProps, highestPoint as winterTop, inView, LIFT_COLOR, liftEnds, liftsIn3d, lineWidth, nearest, slopeColor, UNKNOWN_SLOPE_COLOR, winterColor, winterHtml, winterSub, winterTitle, type WinterFeature } from '../src/winter.ts';
 
 describe('forecastUrl', () => {
   it('passes the clicked elevation so Open-Meteo downscales to it', () => {
@@ -403,21 +403,29 @@ describe('winter sports', () => {
     expect(winterTop(line(slope, [[11, 46], [11.01, 46.01]]))).toEqual([11, 46, 2250]);
   });
 
-  it('finds the aerial lifts in view by their box first', async () => {
+  it('finds the lifts in view by their box first', async () => {
     const { LngLatBounds } = await import('maplibre-gl');
     const line = (id: string, p: Partial<WinterFeature['properties']>, coordinates: number[][]) =>
       ({ type: 'Feature', properties: { ...lift, id, ...p }, geometry: { type: 'LineString', coordinates } }) as WinterFeature;
-    const lifts = aerialLifts([
+    const lifts = liftsIn3d([
       line('w1', {}, [[11, 46], [11.02, 46.01]]),
       line('w2', { lift: 't-bar' }, [[11, 46], [11.02, 46.01]]),
       line('w3', { lift: 'gondola' }, [[11.5, 46.5], [11.6, 46.6]]),
       // A long lift seen up close, without a point in the view.
       line('w4', { lift: 'cable_car' }, [[10.9, 46.005], [11.1, 46.005]]),
+      // No pylons to draw: stays a dashed line.
+      line('w5', { lift: 'magic_carpet' }, [[11, 46], [11.001, 46.001]]),
     ]);
-    expect(lifts.map((l) => l.f.properties.id)).toEqual(['w1', 'w3', 'w4']);
+    expect(lifts.map((l) => [l.f.properties.id, l.drag])).toEqual([['w1', false], ['w2', true], ['w3', false], ['w4', false]]);
     expect(lifts[0].box).toEqual([11, 46, 11.02, 46.01]);
     const view = new LngLatBounds([10.99, 45.99], [11.03, 46.02]);
-    expect(inView(lifts, view).map((l) => l.f.properties.id)).toEqual(['w1', 'w4']);
+    expect(inView(lifts, view).map((l) => l.f.properties.id)).toEqual(['w1', 'w2', 'w4']);
+  });
+
+  it('builds the nearest aerial lifts and as many drag lifts, so drag lifts push no gondola out', () => {
+    const at = (id: string, drag: boolean, d: number) => ({ l: { f: { properties: { id } }, line: [], box: [0, 0, 0, 0], drag } as never, d });
+    const picked = nearest([at('t1', true, 1), at('t2', true, 2), at('t3', true, 3), at('g1', false, 9), at('g2', false, 8), at('g3', false, 10)], 2);
+    expect(picked.map((l) => l.f.properties.id)).toEqual(['t1', 't2', 'g2', 'g1']);
   });
 
   it('keeps the layer in shared links', () => {
@@ -438,7 +446,7 @@ describe('winter sports', () => {
 });
 
 describe('lifts in 3D', async () => {
-  const { carriersFor, LIFT_3D, LIFT_3D_COLORS, liftBlocks, preferOwnGround, supports } = await import('../src/lifts3d.ts');
+  const { carriersFor, DRAG_3D, LIFT_3D, LIFT_3D_COLORS, liftBlocks, preferOwnGround, supports } = await import('../src/lifts3d.ts');
   // About 1.1 km north, rising 400 m.
   const line = [[11, 46.5, 1500], [11, 46.51, 1900]];
   const slope = (_lon: number, lat: number) => 1500 + (lat - 46.5) * 40000;
@@ -514,6 +522,35 @@ describe('lifts in 3D', async () => {
     const cabins = (d: 'fine' | 'coarse') => count(liftBlocks('w1', line, null, slope, carriersFor('gondola'), d)!, LIFT_3D_COLORS.cabin);
     expect(cabins('coarse')).toBeLessThan(cabins('fine'));
     expect(cabins('coarse')).toBeGreaterThan(0);
+  });
+
+  it('builds drag lifts low, with hangers down to the snow on the way up and folded on the way down', () => {
+    const blocks = (lift: string, detail: 'fine' | 'coarse' = 'fine') => liftBlocks('w1', line, null, slope, carriersFor(lift), detail)!;
+    expect(carriersFor('t-bar').kind).toBe('tbar');
+    expect(carriersFor('drag_lift').kind).toBe('tbar');
+    expect(carriersFor('j-bar').kind).toBe('jbar');
+    expect(carriersFor('platter').kind).toBe('platter');
+    const tbar = blocks('t-bar');
+    const top = (color: string, bs = tbar) => Math.max(...bs.filter((b) => b.properties.color === color).map((b) => b.properties.height));
+    expect(top(LIFT_3D_COLORS.pylon)).toBe(DRAG_3D.pylonHeight);
+    expect(top(LIFT_3D_COLORS.station)).toBe(DRAG_3D.station.height);
+    // Pylons every 120 m at most, not 220 m.
+    expect(tbar.filter((b) => b.properties.color === LIFT_3D_COLORS.pylon).length).toBe(Math.ceil(1112 / DRAG_3D.span) - 1);
+    const bars = tbar.filter((b) => b.properties.color === LIFT_3D_COLORS.hanger);
+    const ridden = bars.filter((b) => b.properties.base === DRAG_3D.hanger.ride);
+    expect(ridden.length).toBeGreaterThan(30);
+    expect(bars.length - ridden.length).toBeGreaterThan(30);
+    expect(bars.every((b) => b.properties.base >= 0.5)).toBe(true);
+    expect(tbar.some((b) => [LIFT_3D_COLORS.cabin, LIFT_3D_COLORS.chair].includes(b.properties.color as never))).toBe(false);
+    // From afar only pylons, stations and the cable.
+    expect(blocks('platter', 'coarse').some((b) => b.properties.color === LIFT_3D_COLORS.hanger)).toBe(false);
+    // A J-bar's bar is half a T's, a platter's disc is square.
+    const size = (bs: typeof tbar) => {
+      const [a, , c] = bs.find((b) => b.properties.color === LIFT_3D_COLORS.hanger && b.properties.base === DRAG_3D.hanger.ride)!.geometry.coordinates[0];
+      return Math.abs(c[0] - a[0]) * 111_320 * Math.cos((46.5 * Math.PI) / 180);
+    };
+    expect(size(blocks('j-bar')) / size(tbar)).toBeCloseTo(0.5, 1);
+    expect(size(blocks('platter'))).toBeCloseTo(DRAG_3D.hanger.disc, 1);
   });
 
   it('waits while the ground is not loaded', () => {
