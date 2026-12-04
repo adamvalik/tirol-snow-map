@@ -15,6 +15,8 @@
 // --gpx      one of our own tracks: a picture from "Picture of this track" (docs/social.md, Tours)
 // --title    the track picture's title (else the track's name)
 // --tourday  turn on "Snow on the day of the tour" (the day in the file must be in the timeline)
+// --no-labels  the track picture without map labels, when a summit name lands under its texts (#144)
+// --hide-ends  turn on "Hide start and end" (300 m each), for a track that starts or ends at a home
 //
 // Takes about a minute a picture: the sheet resizes the map and loads its tiles at the new size.
 
@@ -22,7 +24,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { SITE, arg, brand, data, dayOnly, frame, mapPage } from '../core.mjs';
 
-export const usage = 'share [--views dolomites,ortler,island] [--gpx FILE] [--title TEXT] [--tourday]';
+export const usage = 'share [--views dolomites,ortler,island] [--gpx FILE] [--title TEXT] [--tourday] [--hide-ends] [--no-labels]';
 
 // Hashes for the 1440 × 1000 window the posts use; the picture keeps the window's ground width.
 const VIEWS = {
@@ -110,7 +112,7 @@ export async function run({ outDir }) {
 
   const gpx = arg('gpx');
   if (gpx) {
-    await open('#map=9/46.6/11.45/0/0&l=-stations');
+    await open(`#map=9/46.6/11.45/0/0&l=-stations${process.argv.includes('--no-labels') ? ',-labels' : ''}`);
     await mapPage.evaluate(async ([text, fileName]) => {
       await window.__snowmap.gpx.load(text, fileName);
     }, [await readFile(gpx, 'utf8'), path.basename(gpx)]);
@@ -119,6 +121,11 @@ export async function run({ outDir }) {
     await mapPage.waitForFunction(() => !window.__snowmap.map.isMoving(), null, { timeout: 60_000, polling: 250 });
     await mapPage.waitForTimeout(1500);
     await mapPage.click('[data-picture="track"]');
+    if (process.argv.includes('--hide-ends')) {
+      await mapPage.waitForSelector('[data-choice="hideEnds"]', { timeout: 30_000 });
+      await mapPage.check('[data-choice="hideEnds"]');
+      await mapPage.waitForTimeout(1500);
+    }
     if (process.argv.includes('--tourday')) {
       await mapPage.waitForSelector('[data-ps-tourday]', { timeout: 30_000 });
       await mapPage.check('[data-ps-tourday]');
