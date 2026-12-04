@@ -29,6 +29,7 @@ A merge without a version bump only deploys. If the release job fails, the next 
 
 | Version | Date | What |
 | --- | --- | --- |
+| `v1.1.2` | Dec 4, 2026 | Summit names on a share picture no longer hide under its number, legend or title |
 | `v1.1.1` | Dec 4, 2026 | T-bars and platter lifts now stand in 3D when zoomed in, the South Tyrol weather stations are back on the map after their feed stopped updating, two South Tyrol stations no longer show twice |
 | `v1.1.0` | Dec 3, 2026 | Share a picture of your track or the view (for Strava, Instagram or a chat, with the numbers, the elevation profile and the snow along it), the map takes shape at once and shows how far it has loaded, the snow along a route is dated by the satellite passes that saw it, a tip on phones for adding Cima Map to the home screen, on a computer each data age opens where that data comes from, clearer help when a device cannot show the map, the map no longer waits forever after a failed download |
 | `v1.0.0` | Nov 25, 2026 | Cima Map is public (free, no account, no ads), on Instagram as @cimamap, found in search engines by its name |
