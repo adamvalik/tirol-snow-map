@@ -1,0 +1,29 @@
+{
+ "site": "https://cimamap.com/",
+ "stationsGeneratedAt": "2026-12-04T14:23:14.108Z",
+ "observedAt": "2026-12-04T14:10:00.000Z",
+ "ladder": [
+  {
+   "h": 2500,
+   "n": 30,
+   "cm": 35
+  },
+  {
+   "h": 2000,
+   "n": 61,
+   "cm": 25
+  },
+  {
+   "h": 1500,
+   "n": 20,
+   "cm": 10
+  }
+ ],
+ "forecastGeneratedAt": "2026-12-04T14:23:14.108Z",
+ "newSnowToSundayCm": 0,
+ "forecastUntil": "2026-12-06T21:00:00.000Z",
+ "weekend": [
+  "2026-12-05",
+  "2026-12-06"
+ ]
+}
