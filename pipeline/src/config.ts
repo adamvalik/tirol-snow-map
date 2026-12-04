@@ -7,10 +7,10 @@ export const URLS = {
 } as const;
 
 /**
- * Euregio station feeds in the "linea" format, as avalanche.report loads them (one file per data
- * provider since November 2026; the old combined eaws_weather_stations/linea.geojson stopped
- * updating on 5 Nov 2026). Only providers with stations inside STATION_BBOX are listed. The
- * first one carries most stations and must work; the others are extras near the edges.
+ * Euregio station feeds in the "linea" format, one file per data provider. Only providers with
+ * stations inside STATION_BBOX are listed. The first one carries most stations and must work; the
+ * others are extras near the edges. A provider whose own feed fails or stops updating is taken
+ * from LINEA_COMBINED_URL instead (the IT-32-BZ feed stopped on 30 Nov 2026).
  */
 export const LINEA_FEEDS: readonly { provider: string; url: string }[] = [
   { provider: 'ALBINA', url: 'https://static.avalanche.report/weather_stations/linea.geojson.gz' },
@@ -24,6 +24,13 @@ export const LINEA_FEEDS: readonly { provider: string; url: string }[] = [
   { provider: 'DE-BY', url: 'https://lawinen.at/smet/bay/stations_bay.geojson' },
   { provider: 'IT-36', url: 'https://smet.hydrographie.info/stations_fvg_destiny.geojson' },
 ];
+
+/**
+ * The combined feed with every provider, a dataProviderID on each station. It stopped updating on
+ * 5 Nov 2026, which is why the per-provider feeds above came in; avalanche.report loads it again
+ * since December 2026. Only read for providers whose own feed has nothing fresh.
+ */
+export const LINEA_COMBINED_URL = 'https://static.avalanche.report/eaws_weather_stations/linea.geojson';
 
 /** Fixture files that stand in for each URL in `--fixtures` mode (paths relative to the repo root). */
 export const FIXTURES: Record<keyof typeof URLS | 'linea', string> = {

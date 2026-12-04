@@ -121,7 +121,7 @@ Open-Meteo forecast (on click) -------------------------------------------------
 - **Data contract**: `shared/types.ts`.
 - **Sources**:
   - Province API v1: `geoservices.buergernetz.bz.it/services/meteo/v1`. Official, CC0, about 97 stations, 26 of them with snow depth.
-  - Euregio station feed: `static.avalanche.report/eaws_weather_stations/linea.geojson`, the feed behind avalanche.report. It covers Tirol, South Tyrol, Trentino and neighbouring stations, and about 270 within the region box report snow depth. Licence is per operator; LWD Tirol, GeoSphere, ARPAV and SLF data are CC BY 4.0.
+  - Euregio station feeds (linea), the stations behind avalanche.report: one file per data provider (`LINEA_FEEDS` in `pipeline/src/config.ts`). They cover Tirol, South Tyrol, Trentino and neighbouring stations, and about 260 within the region box report snow depth. A provider whose own file fails or stops updating is taken from the combined file with every provider, `static.avalanche.report/eaws_weather_stations/linea.geojson`, when that has fresh readings for it. Licence is per operator; LWD Tirol, GeoSphere, ARPAV and SLF data are CC BY 4.0.
   - Within South Tyrol, both sources carry the same provincial stations; the pipeline merges these duplicates.
 
 ## Repository layout

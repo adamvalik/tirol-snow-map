@@ -13,13 +13,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { SCHEMA_VERSION, type SourceStatus, type StationsFile, type StepId } from '../../shared/types.ts';
-import { FIXTURES, LINEA_FEEDS, STATION_BBOX, URLS } from './config.ts';
+import { FIXTURES, LINEA_COMBINED_URL, LINEA_FEEDS, STATION_BBOX, URLS } from './config.ts';
 import { loadDemGrid } from './dem.ts';
 import { FORECAST_FIXTURE, runForecastStep } from './forecast/run-forecast.ts';
 import { readHistory, romeDate, updateHistory, updateModelError } from './history.ts';
 import { mergeStations } from './merge.ts';
 import type { RawStation } from './raw.ts';
-import { newestLineaDate, parseLinea } from './sources/linea.ts';
+import { lineaFromCombined, newestLineaDate, parseLinea } from './sources/linea.ts';
 import { runSatelliteStep } from './satellite/run-satellite.ts';
 import { runSnowStep } from './snow/run-snow.ts';
 import { parseProvince } from './sources/provinceBz.ts';
@@ -75,29 +75,52 @@ type LineaFeed = Parameters<typeof parseLinea>[0];
 
 /**
  * All Euregio feeds. The main feed must load; a failing extra feed only costs its stations and
- * is reported as a warning. Fixture runs use one saved copy of the old combined feed.
+ * is reported as a warning. A provider whose own feed fails or has nothing fresh is taken from
+ * the combined feed instead, when that has fresh readings for it. Fixture runs use one saved copy
+ * of the combined feed.
  */
 async function loadLinea(warnings: string[]): Promise<RawStation[]> {
   const opts = { now, maxAgeHours: MAX_AGE_HOURS, bbox: STATION_BBOX };
   if (useFixtures) return parseLinea(await readFixture<LineaFeed>('linea'), opts);
   const feeds = await Promise.allSettled(LINEA_FEEDS.map((f) => fetchJson<LineaFeed>(f.url)));
   const out: RawStation[] = [];
+  /** Providers whose own feed gave nothing, with the reason. */
+  const missing = new Map<string, string>();
   for (const [i, r] of feeds.entries()) {
     const { provider, url } = LINEA_FEEDS[i];
     if (r.status === 'rejected') {
-      const msg = r.reason instanceof Error ? r.reason.message : String(r.reason);
-      if (i === 0) throw new Error(msg);
-      warnings.push(`Euregio feed ${provider}: ${msg}`);
+      missing.set(provider, r.reason instanceof Error ? r.reason.message : String(r.reason));
       continue;
     }
     const records = parseLinea(r.value, { ...opts, provider });
+    console.log(`  linea ${provider}: ${records.length} fresh (newest ${newestLineaDate(r.value) ?? 'none'})`);
     // A feed that answers but has stopped updating looks like success; say how old it is.
     if (records.length === 0) {
-      const msg = `${url}: no readings from the last ${MAX_AGE_HOURS} h (newest ${newestLineaDate(r.value) ?? 'none'})`;
-      if (i === 0) throw new Error(msg);
-      warnings.push(`Euregio feed ${provider}: ${msg}`);
+      missing.set(provider, `${url}: no readings from the last ${MAX_AGE_HOURS} h (newest ${newestLineaDate(r.value) ?? 'none'})`);
     }
     out.push(...records);
+  }
+  if (missing.size === 0) return out;
+
+  let fromCombined = new Map<string, RawStation[]>();
+  let combinedNote: string;
+  try {
+    const combined = await fetchJson<LineaFeed>(LINEA_COMBINED_URL);
+    fromCombined = lineaFromCombined(combined, [...missing.keys()], opts);
+    combinedNote = `none in the combined feed either (its newest reading ${newestLineaDate(combined) ?? 'none'})`;
+  } catch (e) {
+    combinedNote = `combined feed failed too: ${e instanceof Error ? e.message : String(e)}`;
+  }
+  for (const [provider, msg] of missing) {
+    const records = fromCombined.get(provider) ?? [];
+    if (records.length > 0) {
+      console.log(`  linea ${provider}: ${records.length} fresh from the combined feed (own feed: ${msg})`);
+      out.push(...records);
+    } else if (provider === LINEA_FEEDS[0].provider) {
+      throw new Error(`${msg}; ${combinedNote}`);
+    } else {
+      warnings.push(`Euregio feed ${provider}: ${msg}; ${combinedNote}`);
+    }
   }
   return out;
 }

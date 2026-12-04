@@ -115,3 +115,24 @@ export function parseLinea(
   }
   return out;
 }
+
+/**
+ * The stations of the given providers in the combined feed (every provider in one file, a
+ * dataProviderID on each station), grouped by provider. Used for providers whose own feed fails
+ * or has stopped updating; a provider with nothing fresh there is left out.
+ */
+export function lineaFromCombined(
+  geojson: { features: LineaFeature[] },
+  providers: readonly string[],
+  opts: Omit<Parameters<typeof parseLinea>[1], 'provider'>,
+): Map<string, RawStation[]> {
+  const wanted = new Set(providers);
+  const out = new Map<string, RawStation[]>();
+  for (const r of parseLinea(geojson, opts)) {
+    if (!wanted.has(r.provider)) continue;
+    const list = out.get(r.provider);
+    if (list) list.push(r);
+    else out.set(r.provider, [r]);
+  }
+  return out;
+}
