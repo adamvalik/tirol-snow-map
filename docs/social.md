@@ -52,6 +52,11 @@ Recurring posts with the same look each time, so people recognise them and come 
 
 Script names are posts of `scripts/social.mjs` (Making a post). The rest of the week is filled with one-off posts.
 
+Weekend snow sounds and looks the same every Friday, like a weather report on TV:
+
+- **Music**: always the theme of *Panorama* (Česká televize), picked in the app's music library. Not a new track each week.
+- **Story**: the reel itself, shared to the story, with the link sticker on it. The script still makes `story-9x16.jpg`, as a spare.
+
 ## One-off posts
 
 Ideas that do not belong to a series. Each is tried at least once before Christmas.
@@ -321,12 +326,12 @@ Dates are the ski areas' plans and change with the snow, so check their sites on
 | **Caption** | All | The text, ready to paste: first line what it shows, the German and Italian lines, the avalanche line on snow posts, at most five hashtags |
 | **Alt text** | Pictures, carousels; reels where the app offers it | One line per picture, what it shows (Advanced settings, Write alt text). The app does not offer it for reels everywhere |
 | **Location** | All | The valley, the group or South Tyrol (Südtirol) |
-| **Music** | Reels, optionally carousels | A mood and search words for the app's library (calm, instrumental, no lyrics over text), at low volume so the map is the point, where the editor has a volume slider. Instagram's suggestions change daily, so the name of a track is picked in the app: one marked trending (an arrow) helps reach. Not on posts with sad or tense news |
+| **Music** | Reels, optionally carousels | A mood and search words for the app's library (calm, instrumental, no lyrics over text), at low volume so the map is the point, where the editor has a volume slider. Instagram's suggestions change daily, so the name of a track is picked in the app: one marked trending (an arrow) helps reach. Not on posts with sad or tense news. Weekend snow keeps its own track (Series) |
 | **Cover** | Reels | Which frame, usually the last one with the number and the address; checked in the 3:4 grid crop |
 | **Topics** | Reels, where the app offers it | Up to three in Advanced settings, for example Skiing, Weather, Travel; not in every app version or region |
 | **Share to feed** | Reels | On, so the reel is on the grid |
 | **Pin** | When it matters | The intro carousel always; a storm post until the storm is over |
-| **Story** | When it brings the link | Which picture, the link sticker (`cimamap.com/?ref=ig-story`) with its own text set in the app ("Customize sticker text"; without it the sticker shows the bare address), and a poll or quiz if one fits. Where they go: the poll or quiz over the map in the middle, never in the top band where Instagram shows the account and the progress bar; the link sticker under the credits, above the reply bar |
+| **Story** | When it brings the link | Which picture (or the reel itself, as for Weekend snow), the link sticker (`cimamap.com/?ref=ig-story`) with its own text set in the app ("Customize sticker text"; without it the sticker shows the bare address), and a poll or quiz if one fits. Where they go: the poll or quiz over the map in the middle, never in the top band where Instagram shows the account and the progress bar; the link sticker under the credits, above the reply bar |
 | **After posting** | All | Answer comments the same day; note under Posted in `caption.md` when it went out |
 
 ## From by hand to automatic
