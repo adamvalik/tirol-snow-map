@@ -1,5 +1,6 @@
-// The About tab: feedback first, then where each data set comes from (with its state from the last
-// pipeline run), the area, safety, privacy and the version. Also the warning when that run could not
+// The About tab: feedback first, on a phone in the browser how to add the app to the home screen,
+// then where each data set comes from (with its state from the last pipeline run), the area, safety,
+// privacy and the version. Also the warning when that run could not
 // refresh some layers.
 import type { StatusFile } from '../../../shared/types.ts';
 import { BIVOUACS } from '../bivouacs.ts';
@@ -19,6 +20,7 @@ import { analyticsEnabled, track } from './analytics.ts';
 import { $ } from './dom.ts';
 import { feedbackHtml } from './feedback.ts';
 import { icon, type IconName } from './icons.ts';
+import { installHintHtml } from './install.ts';
 import { loadJson } from './data.ts';
 import { onTab, showTab } from './layout.ts';
 import { history } from './timeline.ts';
@@ -139,11 +141,12 @@ function render() {
 
   const softwareBody = `<p>${ext('https://maplibre.org/', 'MapLibre GL JS')} (BSD-3-Clause), sun position by
     ${ext('https://github.com/mourner/suncalc', 'SunCalc')} (BSD-2-Clause). Type: Barlow and, on the map, Noto Sans (both OFL).
-    Icons: ${ext('https://phosphoricons.com/', 'Phosphor')} (MIT).</p>`;
+    Icons: ${ext('https://phosphoricons.com/', 'Phosphor')} (MIT). QR codes in share pictures: ${ext('https://github.com/unjs/uqr', 'uqr')} (MIT).</p>`;
 
   const runs = statusFile ? '3 updates a day' : '';
   $('sources-body').innerHTML = `
     ${feedbackHtml()}
+    ${installHintHtml('about')}
     <section class="about-section" aria-labelledby="src-h">
       <div class="about-head"><h2 id="src-h">Where the data comes from</h2><span>${runs}</span></div>
       <div class="data-rows">

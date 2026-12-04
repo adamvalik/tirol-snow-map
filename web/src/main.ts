@@ -10,6 +10,7 @@ import { setupMapLoading } from './app/mapLoading.ts';
 import { setupNewDeployReload } from './app/newDeploy.ts';
 import { PointPanel } from './app/point.ts';
 import { setupShare } from './app/share.ts';
+import { setupInstall } from './app/install.ts';
 import { setupSources } from './app/sources.ts';
 import { applyLinkSwitches } from './app/switches.ts';
 import { dayView, loadHistory, setupTimeline } from './app/timeline.ts';
@@ -93,6 +94,7 @@ function start() {
   // Opened from a link with a view (a shared link, or a reload). Only that it has one, never the view.
   if (window.location.hash.length > 1) track('arrive/link');
   loadHistory();
+  setupInstall();
   setupWhatsNew();
 
   watchContext(map);
