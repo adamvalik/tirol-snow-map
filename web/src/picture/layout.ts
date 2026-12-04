@@ -328,6 +328,32 @@ function card(c: PictureContent, measure: Measure): PictureLayout {
   };
 }
 
+/** Room kept clear of summit labels around each part of the frame, in picture pixels. */
+const CLEAR = 16;
+
+/** Gap between two numbers and the rule between them, as `frame.ts` draws them on a poster. */
+const NUMBER_PAD = 30;
+
+/**
+ * Where the frame draws over the map, each part with `CLEAR` around it: the texts, the numbers, the
+ * profile, the legend, the brand row, the credits and the QR code, or the whole card. The numbers
+ * end where their last value or label ends, so a view's one number keeps the labels beside it. The
+ * capture leaves out the summit labels that touch these boxes (#144).
+ */
+export function drawnBoxes(l: PictureLayout, measure: Measure): Box[] {
+  let numbers: Box | null = null;
+  if (l.numbers) {
+    const n = l.numbers;
+    const last = n.items[n.items.length - 1];
+    // Labels are drawn in capitals with 0.06 of the size between letters.
+    const label = measure(last.label.toUpperCase(), n.label) + last.label.length * n.label.size * 0.06;
+    const end = last.x + (n.items.length > 1 ? NUMBER_PAD : 0) + Math.max(measure(last.value, n.value), label);
+    numbers = { x: n.x, y: n.y, w: Math.min(n.w, end - n.x), h: n.h };
+  }
+  const parts = l.card ? [l.card, l.credits] : [l.title, l.subline, numbers, l.profile, l.profileKey, l.passLine, l.legend, l.brand, l.credits, l.qr];
+  return parts.filter((b): b is Box => b !== null).map((b) => ({ x: b.x - CLEAR, y: b.y - CLEAR, w: b.w + 2 * CLEAR, h: b.h + 2 * CLEAR }));
+}
+
 /** The frame's layout for a format and its texts. */
 export function pictureLayout(format: PictureFormat, content: PictureContent, measure: Measure): PictureLayout {
   return format === 'wide' ? card(content, measure) : poster(format, content, measure);

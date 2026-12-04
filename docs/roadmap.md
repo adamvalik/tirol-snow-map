@@ -1,6 +1,6 @@
 # Roadmap – direction and decisions
 
-Where the app is going and the decisions that shape it. Updated Nov 24, 2026. It holds no task lists: the work itself is tracked in GitHub issues and milestones (see [`README.md`](README.md) in this folder). The original build plan is [`initial-plan.md`](initial-plan.md); everything in it shipped by `v0.1.0`.
+Where the app is going and the decisions that shape it. Updated Dec 4, 2026. It holds no task lists: the work itself is tracked in GitHub issues and milestones (see [`README.md`](README.md) in this folder). The original build plan is [`initial-plan.md`](initial-plan.md); everything in it shipped by `v0.1.0`.
 
 ## Principles
 
@@ -27,6 +27,7 @@ Decided, with the date. Open questions are issues.
 - **The launch is `1.0.0`, on Nov 26** (Nov 24): the link goes to a WhatsApp group and onto Instagram (`@cimamap`), and from there the app is developed and marketed in the open. A public Instagram account is a place where strangers see it, so it is the launch, not a step before it. It ships what `v0.3.3` has, plus search indexing and a home screen hint; the first visit already gets a welcome card. The home screen hint moved to `1.1.0` (Nov 25), so the launch ships search indexing only.
 - **Share picture before the new UI** (Nov 24): `v1.1.0` is the share picture, `v1.2.0` the UI for the whole feature set. The Instagram page needs pictures now, and each one shared from the app carries the address. The picture extends the share button the app already has, so it adds no control. The UI design waits for a week of real visits after the launch, since the visits before it were mostly our own.
 - **New features that add controls come after the new UI** (Nov 24): sun maps, the fog note and webcam links are `v1.3.0`. Today's UI has no room for more controls; `v1.2.0` makes that room, then they fit in. Their branches are brought up to date with `dev` when the work starts, not before.
+- **The order after `v1.1.1`** (Dec 4): the UI first (`v1.2.0`: review the design, make room for everything planned up to `v2.0.0`, fix today's UI), then new features (`v1.3.0`), then features by season (`v1.4.0` spring and ski touring, `v1.5.0` summer, `v1.6.0` autumn, ready for the second winter), then German and Italian and the Euregio as `v2.0.0`. Versions have no dates, only a hint in the milestone's description: the work goes at its own pace. Instagram posts go on alongside until Christmas (`Growth`).
 - **The name is Cima Map, on cimamap.com** (Nov 23). *Cima* is Italian for peak; "Map" is always part of the name. Tied to neither snow nor the region, so it fits summer use and a larger area. How it was chosen and what was dropped: [`spikes/name-spike.md`](spikes/name-spike.md). See Name.
 
 ## Area

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Box, FORMATS, type Measure, type PictureContent, type PictureFormat, type PictureLayout, pictureLayout, STORY_COVERED, type TextBox, wrap } from '../src/picture/layout.ts';
+import { type Box, drawnBoxes, FORMATS, type Measure, type PictureContent, type PictureFormat, type PictureLayout, pictureLayout, STORY_COVERED, type TextBox, wrap } from '../src/picture/layout.ts';
 import { heroLegend, profileKey, profileShape } from '../src/picture/parts.ts';
 import { coverShare, median, snowClassLabel, topSnowClass, viewTitle } from '../src/picture/view.ts';
 import type { PointSnow } from '../src/snow.ts';
@@ -240,6 +240,29 @@ describe('pictureLayout', () => {
     expect([bare.subline, bare.numbers, bare.profile, bare.legend, bare.qr]).toEqual([null, null, null, null, null]);
     // A bigger free box without the numbers.
     expect(bare.free.h).toBeGreaterThan(pictureLayout('portrait', view, measure).free.h);
+  });
+
+  it.each(cases)('keeps summit labels off every drawn part of %s, and off nothing of the free box (#144)', (format, c) => {
+    const l = pictureLayout(format, c, measure);
+    const drawn = drawnBoxes(l, measure);
+    const inside = (a: Box, b: Box) => b.x <= a.x && b.y <= a.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+    // Every part the frame draws over the map lies inside a box, with room around it; the numbers
+    // as far as their texts reach.
+    for (const [name, b] of parts(l)) {
+      const n = name === 'numbers' ? l.numbers! : null;
+      const reach = n ? Math.min(b.w, Math.max(...n.items.map((it, i) => it.x - b.x + (i ? 30 : 0) + measure(it.value, n.value)))) : b.w;
+      expect(drawn.some((d) => inside({ x: b.x - 8, y: b.y - 8, w: reach + 16, h: b.h + 16 }, d)), name).toBe(true);
+    }
+    // The track's own room stays as it is: labels there are kept.
+    for (const d of drawn) expect(overlap(l.free, d), `free box and ${JSON.stringify(d)}`).toBe(false);
+  });
+
+  it('keeps the labels beside a view\'s one number (#144)', () => {
+    const l = pictureLayout('square', view, measure);
+    const numbers = drawnBoxes(l, measure).find((d) => d.y < l.numbers!.y && d.y + d.h > l.numbers!.y + l.numbers!.h)!;
+    // "96 cm" and "NEW SNOW, HIGHEST IN VIEW" reach less than half across.
+    expect(numbers.x + numbers.w).toBeLessThan(l.w / 2);
+    expect(numbers.x + numbers.w).toBeGreaterThan(l.numbers!.x + measure(view.numbers[0].label.toUpperCase(), l.numbers!.label));
   });
 
   it('wraps at spaces and cuts the last line with an ellipsis', () => {

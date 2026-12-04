@@ -1,12 +1,13 @@
 // Captures the visible map for a share picture (docs/design/share-snapshot.md, "How the capture
 // works"). The map itself is resized to the export size behind the sheet and drawn at pixel ratio
 // 2: sharp at every size, every layer comes along, no second WebGL context. For a track picture the
-// camera is fitted to the frame's free box and turned when a ridge hides the track. Every wait has a
-// time limit, and the map is put back as it was whatever happens.
+// camera is fitted to the frame's free box and turned when a ridge hides the track. Summit labels
+// that would lie under the frame's texts are left out. Every wait has a time limit, and the map is
+// put back as it was whatever happens.
 
 import type * as maplibregl from 'maplibre-gl';
 import { pausePlayback } from '../app/timeline.ts';
-import { BASEMAP_SOURCE, VALLEYS_SOURCE } from '../basemap.ts';
+import { BASEMAP_SOURCE, SUMMITS_LAYER, VALLEYS_SOURCE } from '../basemap.ts';
 import { trackBounds, viewBearing } from '../gpx.ts';
 import { drawPictureTrack } from '../layers/gpx.ts';
 import { pauseSun } from '../layers/sun.ts';
@@ -37,6 +38,8 @@ const MAX_SAMPLES = 300;
 const MAX_ROUNDS = 10;
 /** A picture of the whole island needs a zoom under the app's own minimum. */
 const CAPTURE_MIN_ZOOM = 5;
+/** Leaving out a summit label can let another one take its place: look again this many times at most. */
+const CLEAR_ROUNDS = 3;
 
 /** The part of MapLibre's private camera the ridge check reads. */
 interface WithCamera {
@@ -54,6 +57,8 @@ export interface CaptureRequest {
   h: number;
   /** The frame's free box in picture pixels: a track is fitted into it. */
   free: Box;
+  /** Where the frame draws over the map, in picture pixels: no summit label there. */
+  drawn?: readonly Box[];
   /** The track to fit, null for a view picture. */
   track: number[][][] | null;
   /** Draw the track as these lines, without its end dots ("hide start and end"). */
@@ -183,6 +188,8 @@ async function capture(map: maplibregl.Map, req: CaptureRequest): Promise<Captur
     camera: { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() },
   };
   const hidden: string[] = [];
+  /** The summits layer's own filter, kept while the capture leaves out labels under the frame. */
+  let summitFilter: { before: maplibregl.FilterSpecification | null } | null = null;
 
   try {
     // 2. The visible map at the export size, behind the sheet.
@@ -210,7 +217,33 @@ async function capture(map: maplibregl.Map, req: CaptureRequest): Promise<Captur
     const fit = req.track && !req.keepCamera ? await fitTrack(map, req.track, box, w / RATIO, h / RATIO, idle) : null;
     if (!fit) await idle();
 
-    // 5. Read the frame in the render event, which works without preserveDrawingBuffer.
+    // 5. No summit label under the frame's texts: MapLibre places them without knowing where the frame
+    // draws, so leave out the ones that touch its boxes (#144). Another label can then take the
+    // place of one left out, so look again after each change.
+    if (req.drawn?.length && map.getLayer(SUMMITS_LAYER)) {
+      const before = map.getFilter(SUMMITS_LAYER) ?? null;
+      summitFilter = { before };
+      const gone = new Set<string>();
+      for (let k = 0; k < CLEAR_ROUNDS; k++) {
+        const under = req.drawn.flatMap((b) =>
+          map.queryRenderedFeatures(
+            [
+              [b.x / RATIO, b.y / RATIO],
+              [(b.x + b.w) / RATIO, (b.y + b.h) / RATIO],
+            ],
+            { layers: [SUMMITS_LAYER] },
+          ),
+        );
+        const names = under.map((f) => f.properties.name).filter((n): n is string => typeof n === 'string' && !gone.has(n));
+        if (!names.length) break;
+        for (const n of names) gone.add(n);
+        const out: maplibregl.FilterSpecification = ['!', ['in', ['get', 'name'], ['literal', [...gone]]]];
+        map.setFilter(SUMMITS_LAYER, before ? (['all', before, out] as maplibregl.FilterSpecification) : out);
+        await idle();
+      }
+    }
+
+    // 6. Read the frame in the render event, which works without preserveDrawingBuffer.
     const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
     await timed('frame', (done) => {
       const draw = () => {
@@ -237,10 +270,11 @@ async function capture(map: maplibregl.Map, req: CaptureRequest): Promise<Captur
       ms: Math.round(performance.now() - started),
     };
   } finally {
-    // 6. Back as it was, also after a time-out or a cancel.
+    // 7. Back as it was, also after a time-out or a cancel.
     if (before.style === null) el.removeAttribute('style');
     else el.setAttribute('style', before.style);
     for (const id of hidden) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible');
+    if (summitFilter && map.getLayer(SUMMITS_LAYER)) map.setFilter(SUMMITS_LAYER, summitFilter.before ?? null);
     if (req.drawTrack) drawPictureTrack(null);
     map.setPixelRatio(before.ratio);
     map.resize();
