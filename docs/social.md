@@ -318,7 +318,7 @@ Dates are the ski areas' plans and change with the snow, so check their sites on
 The release post of the share picture uses the feature itself: it opens a view on the live site, taps the share button, picks the format and saves the picture the sheet made, so the post shows what people get. Three views (`dolomites`, `ortler` and `island`, in `VIEWS` in `scripts/social/posts/share.mjs`, `--views` picks them) give the 3:4 slides; the first view also gives the story in the sheet's Story format, whose texts already keep out of the zones Instagram covers. The cover puts two of the pictures side by side, the last slide says how. A carousel takes the shape of its first slide, so a square picture is put on a 3:4 slide rather than cut.
 
 - **The views are hashes for the 1440 × 1000 window** the posts use; the picture keeps the window's ground width. A summit label can land under the number or the legend: move the camera a little.
-- **`--gpx`** adds a track picture from "Picture of this track" as the second slide (our own tracks only, Tours), `--title` its title, `--tourday` the snow on the day of the tour when that day is in the timeline.
+- **`--gpx`** adds a track picture from "Picture of this track" as the second slide (our own tracks only, Tours), `--title` its title, `--tourday` the snow on the day of the tour when that day is in the timeline, `--hide-ends` the sheet's "Hide start and end" for a track that starts at a home, and `--no-labels` the picture without map labels when a summit name lands under its texts.
 
 ### What goes with a post
 
