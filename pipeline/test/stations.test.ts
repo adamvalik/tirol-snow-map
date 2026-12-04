@@ -204,6 +204,15 @@ describe('mergeStations', () => {
     expect(mergeStations([[base, sameProvider]])).toHaveLength(2);
   });
 
+  it('merges South Tyrol stations by their province code, whatever height the feed gives', () => {
+    const copy: RawStation = { ...base, source: 'euregio-linea', provider: 'IT-32-BZ', code: 'IT-32-BZ/A', elevation: 2128 };
+    const [s, ...rest] = mergeStations([[base], [copy]]);
+    expect(rest).toHaveLength(0);
+    expect(s.elevation).toBe(2000); // the province's height
+    const elsewhere = { ...copy, lon: 11.52 }; // ~1.5 km away
+    expect(mergeStations([[base], [elsewhere]])).toHaveLength(2);
+  });
+
   it('collapses the three copies of a provincial station in the real fixtures', () => {
     const merged = mergeStations([province, linea]);
     const pfinn = merged.filter((s) => Math.abs(s.lat - 46.8417) < 0.003 && Math.abs(s.lon - 12.2096) < 0.003);

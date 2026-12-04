@@ -30,9 +30,19 @@ export function distanceM(a: { lon: number; lat: number }, b: { lon: number; lat
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-const isSameStation = (a: RawStation, b: RawStation) =>
-  a.provider !== b.provider &&
-  Math.abs(a.elevation - b.elevation) <= SAME_STATION_DZ_M && distanceM(a, b) <= SAME_STATION_M;
+/** The province's station code (e.g. 42700MS), from the province API or South Tyrol's copy in the Euregio feed. */
+const provinceCode = (r: RawStation): string | null =>
+  r.provider === 'province-bz' ? r.code : r.code.startsWith('IT-32-BZ/') ? r.code.slice('IT-32-BZ/'.length) : null;
+
+/**
+ * Close together and at about the same height. The same province code is enough on its own: the
+ * combined Euregio feed gives a few South Tyrol stations another height than the province does.
+ */
+const isSameStation = (a: RawStation, b: RawStation) => {
+  if (a.provider === b.provider || distanceM(a, b) > SAME_STATION_M) return false;
+  const code = provinceCode(a);
+  return (code !== null && code === provinceCode(b)) || Math.abs(a.elevation - b.elevation) <= SAME_STATION_DZ_M;
+};
 
 /**
  * Merges records from several sources into one list of stations.
