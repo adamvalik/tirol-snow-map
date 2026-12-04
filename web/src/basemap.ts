@@ -11,6 +11,8 @@ import { BUILD_ID } from './version.ts';
 
 export const BASEMAP_SOURCE = 'protomaps';
 export const SUMMITS_SOURCE = 'summits';
+/** The curated summits with their heights: the one label layer a share picture keeps. */
+export const SUMMITS_LAYER = 'summits';
 export const VALLEYS_SOURCE = 'valleys';
 
 /** Absolute base URL of the app, for style URLs that MapLibre requires to be absolute. */
@@ -293,7 +295,7 @@ export function basemapLayers(): BasemapLayers {
       },
     },
     {
-      id: 'summits',
+      id: SUMMITS_LAYER,
       type: 'symbol',
       source: SUMMITS_SOURCE,
       layout: {

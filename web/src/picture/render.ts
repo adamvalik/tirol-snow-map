@@ -5,7 +5,7 @@ import type * as maplibregl from 'maplibre-gl';
 import type { PointSnow } from '../snow.ts';
 import { capturePicture, type CaptureResult } from './capture.ts';
 import { canvasMeasure, framedCanvas, loadFrameAssets, type Pin, qrModules } from './frame.ts';
-import { FORMATS, type PictureContent, type PictureFormat, type PictureLayout, pictureLayout } from './layout.ts';
+import { type Box, drawnBoxes, FORMATS, type PictureContent, type PictureFormat, type PictureLayout, pictureLayout } from './layout.ts';
 import { heroLegend, profileKey, profileShape } from './parts.ts';
 import type { HeroKind } from './texts.ts';
 
@@ -43,12 +43,13 @@ export interface Picture {
 }
 
 /**
- * What a capture depends on besides the map: the format, the free box, the track, the camera
- * choice and the pins. A new title or the QR code on or off keeps it when the box stays the same.
+ * What a capture depends on besides the map: the format, the free box, where the frame draws (no
+ * summit labels there), the track, the camera choice and the pins. A new title or the QR code on or
+ * off keeps it when the boxes stay the same.
  */
-function captureKey(spec: PictureSpec, layout: PictureLayout): string {
+function captureKey(spec: PictureSpec, layout: PictureLayout, drawn: Box[]): string {
   const lines = (l: number[][][] | null | undefined) => (l ? [l.length, l.flat().length, l[0]?.[0], l.at(-1)?.at(-1)] : null);
-  return JSON.stringify([spec.format, layout.free, lines(spec.track), lines(spec.drawTrack), !!spec.keepCamera, spec.viewWidth ?? null, spec.pins?.map((p) => p.lngLat) ?? []]);
+  return JSON.stringify([spec.format, layout.free, drawn, lines(spec.track), lines(spec.drawTrack), !!spec.keepCamera, spec.viewWidth ?? null, spec.pins?.map((p) => p.lngLat) ?? []]);
 }
 
 /**
@@ -58,10 +59,12 @@ function captureKey(spec: PictureSpec, layout: PictureLayout): string {
  */
 export async function renderPicture(map: maplibregl.Map, spec: PictureSpec, previous?: Picture | null): Promise<Picture> {
   const { icon } = await loadFrameAssets();
-  const layout = pictureLayout(spec.format, spec.content, canvasMeasure());
+  const measure = canvasMeasure();
+  const layout = pictureLayout(spec.format, spec.content, measure);
+  const drawn = drawnBoxes(layout, measure);
   const { w, h } = FORMATS[spec.format];
   const pins = spec.pins ?? [];
-  const key = captureKey(spec, layout);
+  const key = captureKey(spec, layout, drawn);
   const capture =
     previous?.key === key
       ? previous.capture
@@ -69,6 +72,7 @@ export async function renderPicture(map: maplibregl.Map, spec: PictureSpec, prev
           w,
           h,
           free: layout.free,
+          drawn,
           track: spec.track,
           drawTrack: spec.drawTrack,
           keepCamera: spec.keepCamera,
