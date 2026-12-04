@@ -2,7 +2,7 @@
 
 The second post of the Friday series (`docs/social.md`, Series).
 
-- **Format**: reel, 9:16, 11 s (`reel-9x16.mp4`). Story: `story-9x16.jpg`
+- **Format**: reel, 9:16, 11 s (`reel-9x16.mp4`). Story: the reel itself
 - **Post**: Fri 4 Dec 2026, evening
 - **Made with**: `node scripts/social.mjs weekend --out social/posts/2026-12-04-weekend`, Fri 4 Dec, about 19:00, from the stations at 15:10 and the forecast fetched at 10:19: snow on the ground about 35 cm at 2,500 m, 25 cm at 2,000 m, 10 cm at 1,500 m (medians of 30, 61 and 20 stations); no new snow anywhere to Sunday. Last Friday it was 50, 35 and 15 cm: a dry, settling week.
 
@@ -31,7 +31,7 @@ A slow flight over the 3D terrain of South Tyrol from the Ötztal Alps past Bolz
 
 ## Settings
 
-- **Music**: calm and bright, instrumental, no lyrics: another quiet, dry weekend. Search "calm piano", "winter morning" or "acoustic chill"; one marked trending helps. Volume about 30 to 40 %
+- **Music**: the theme of *Panorama* (Česká televize), the track of every Weekend snow reel from now on
 - **Cover**: the last frame ("Check the snow at your height", the logo and the address): in Edit cover, slide to the end
 - **Topics**: Skiing, Weather, Travel, where offered
 - **Share to feed**: on
@@ -41,7 +41,7 @@ A slow flight over the 3D terrain of South Tyrol from the Ötztal Alps past Bolz
 
 ## Story
 
-`story-9x16.jpg`. Stickers above the reply bar, below the numbers.
+The reel, shared to the story (`story-9x16.jpg` not used). Stickers above the reply bar.
 
 Link sticker, the address:
 
@@ -70,3 +70,5 @@ Waiting for more
 ```
 
 ## Posted
+
+Fri 4 Dec 2026, about 19:30, with the Panorama music. The reel was shared to the story instead of the story picture.
