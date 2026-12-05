@@ -10,23 +10,29 @@
 //   --depth            add the estimated snow depth: a third number with a bar that rises
 //                      and falls with the depth at the dot, and a snow cap on the profile
 //                      as deep as the snow along the way (into social/posts/<date>-track-depth)
+//   --sun              the app's sun and shade for the time you were at each point, with the
+//                      clock at the dot, as in the overnight reel (into <date>-track-sun). Needs
+//                      a file with times. Slow: every frame waits for the shade; --quick first
 
 import { execFileSync } from 'node:child_process';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { QUICK, SITE, TERRAIN, TZ, arg, brand, credit, dayOnly, fly, frame, mapPage } from '../core.mjs';
+import { clock, parts as local, watchShade } from '../sun.mjs';
 import { RAD, along, at as atAlong, bearing, climb, depthsInPage, kindOf, readGpx, resample, smooth } from '../gpx.mjs';
 
-export const usage = 'track --gpx FILE [--title TEXT] [--kind TEXT] [--date YYYY-MM-DD] [--trim M] [--seconds S] [--depth]';
+export const usage = 'track --gpx FILE [--title TEXT] [--kind TEXT] [--date YYYY-MM-DD] [--trim M] [--seconds S] [--depth] [--sun]';
 export const needs = ['gpx'];
 const DEPTH = process.argv.includes('--depth');
-// The depth reel goes into its own folder.
-export const variant = () => (DEPTH ? '-depth' : '');
+const SUN = process.argv.includes('--sun');
+// The depth and the sun reels go into their own folders.
+export const variant = () => `${DEPTH ? '-depth' : ''}${SUN ? '-sun' : ''}`;
 
 export async function run({ outDir }) {
-  // The track. Only its line and its heights are used: no times besides the day, no heart rate,
+  // The track. Only its line and its heights are used, with --sun its times too; no heart rate,
   // and nothing of the file is written into the post folder.
-  const { raw, hasEle, name: fileName, type: fileType } = await readGpx(arg('gpx'));
+  const { raw, hasEle, hasTime, name: fileName, type: fileType } = await readGpx(arg('gpx'));
+  if (SUN && !hasTime) throw new Error('--sun needs a GPX file with times');
 
   // The tour's numbers, of the whole recording.
   const cumRaw = along(raw);
@@ -39,10 +45,11 @@ export async function run({ outDir }) {
 
   // The line that is shown: the start and the end cut (docs/social.md, Tours), a point every 10 m.
   const trimM = Math.min(Number(arg('trim', 400)), totalM / 6);
-  const kept = raw.filter((_, i) => cumRaw[i] >= trimM && cumRaw[i] <= totalM - trimM).map((p) => [p[0], p[1], hasEle ? p[2] : 0]);
+  const kept = raw.filter((_, i) => cumRaw[i] >= trimM && cumRaw[i] <= totalM - trimM).map((p) => [p[0], p[1], hasEle ? p[2] : 0, SUN ? p[3] : 0]);
   const STEP = 10;
   const P = resample(kept, STEP);
   const cumP = along(P);
+  const times = P.map((p) => p[3]);
   const L = cumP.at(-1);
   // Box averages over ±k points: the camera follows a calm line, the height reads without GPS jitter.
   const [camLon, camLat, eleS] = [smooth(P, 15, 0), smooth(P, 15, 1), smooth(P, 3, 2)];
@@ -51,7 +58,7 @@ export async function run({ outDir }) {
   // The flight: along the line, then a hold at the end with a slow turn while the numbers show.
   // Zoom and tilt stay fixed, as in the weekend reel, so the terrain does not pop.
   const FPS = QUICK ? 3 : 30;
-  const SECONDS = Number(arg('seconds', 14));
+  const SECONDS = Number(arg('seconds', SUN ? 18 : 14));
   const HOLD = 3;
   const count = Math.round(FPS * SECONDS);
   const followN = Math.round(FPS * (SECONDS - HOLD));
@@ -96,17 +103,34 @@ export async function run({ outDir }) {
   const date = arg('date', firstTime ? new Date(firstTime).toLocaleDateString('en-CA', { timeZone: TZ }) : null);
   const dateText = date ? `${dayOnly(`${date}T12:00:00Z`)} ${date.slice(0, 4)}` : null;
   const kind = arg('kind', kindOf(fileType));
+  // With --sun, a line over the clock: sunrise and sunset over a flat horizon at the middle of the
+  // way, and once the sun is down, that it is.
+  const { getPosition, getTimes } = await import('suncalc');
+  const mid = P[Math.floor(P.length / 2)];
+  const sunTimes = getTimes(new Date(at(times, L / 2)), mid[1], mid[0]);
+  const sunNote = (t) => {
+    // In degrees, as this suncalc gives it.
+    const alt = getPosition(new Date(t), mid[1], mid[0]).altitude;
+    if (t > +sunTimes.sunset) return alt > -6 ? `Sunset was ${clock(sunTimes.sunset)}, dusk` : 'After dark';
+    if (t < +sunTimes.sunrise) return `Sunrise ${clock(sunTimes.sunrise)}`;
+    return `Sunset ${clock(sunTimes.sunset)}`;
+  };
   const parts = (fileName ?? '').split(/\s*(?:→|->|–|-)\s*/).filter(Boolean);
   const title = arg('title', parts.length === 2 ? `${parts[0]} to ${parts[1]}` : fileName || 'A tour in South Tyrol');
 
   // The snow of that day (the day slider) as the satellite saw it, white on the land cover: forest,
   // meadows and rock read as a real place, and white needs no legend.
-  const layers = arg('layers', `snow,basemap,${TERRAIN},labels`);
-  const hash = `#map=12/${lat0.toFixed(4)}/${camLon[0].toFixed(4)}/0/${PITCH}&layers=${layers}${date ? `&day=${date}` : ''}`;
+  // With --sun the clock is the time at the dot, from the file: the camera moves evenly along the
+  // way, so a long break makes the clock jump ahead.
+  const tAt = sAt.map((s) => at(times, s));
+  const layers = arg('layers', `snow,${SUN ? 'sun,' : ''}basemap,${TERRAIN},labels`);
+  const hash = `#map=12/${lat0.toFixed(4)}/${camLon[0].toFixed(4)}/0/${PITCH}&layers=${layers}${date ? `&day=${date}` : ''}${SUN ? `&sun=${new Date(tAt[0]).toISOString().slice(0, 16)}Z` : ''}`;
+  if (SUN) await watchShade(mapPage);
   // A plain GPX of the shown line only, for the app's own snow-along-the-track check.
   const gpxText = `<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>${P.map((p) => `<trkpt lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}">${hasEle ? `<ele>${p[2].toFixed(1)}</ele>` : ''}</trkpt>`).join('')}</trkseg></trk></gpx>`;
   let snow = null;
   const t0 = Date.now();
+  let sunLabel = '';
   const shots = await fly({
     hash, size: [1080, 1920], cameras, labels: 'local', textScale: 1.5,
     setup: async () => {
@@ -142,6 +166,11 @@ export async function run({ outDir }) {
             feature('head', { type: 'Point', coordinates: head }),
           ] });
         };
+        // The app draws the shade under the snow cells, which would hide it on the snow: here it goes
+        // right above them, as in the overnight reel.
+        const ids = map.getStyle().layers.map((l) => l.id);
+        const top = Math.max(...['snow-white', 'snow-cover', 'snow-depth', 'snow-confidence'].map((id) => ids.indexOf(id)));
+        if (top >= 0 && ids[top + 1]) for (const id of ['sun-shadows', 'sun-shadows-detail']) if (map.getLayer(id)) map.moveLayer(id, ids[top + 1]);
         return along && { date: along.date, sensor: along.sensor, day: along.day, route: along.route, points: along.points };
       }, { line: P.map((p) => [p[0], p[1]]), gpxText });
       // The depth estimate at the same profile points.
@@ -149,7 +178,25 @@ export async function run({ outDir }) {
       console.log('snow along the track:', JSON.stringify({ ...snow, points: snow?.points.length, depths: snow?.depths && Math.max(...snow.depths.filter((d) => d !== null)) }));
       if (DEPTH && !snow?.depths) throw new Error('No snow depth estimate for this day');
     },
-    before: (i) => mapPage.evaluate((f) => window.__trackAt(f), sAt[i] / L),
+    before: async (i) => {
+      if (!SUN) return mapPage.evaluate((f) => window.__trackAt(f), sAt[i] / L);
+      // The line, the camera, then the date and the minute on the app's own sun controls, as a
+      // person would set them, and the shot once the shade for it is drawn.
+      const p = local(tAt[i]);
+      const r = await mapPage.evaluate(
+        async ({ f, cam: [zoom, la, lo, bearing, pitch], day, minute, first }) => {
+          window.__trackAt(f);
+          // The panel with the clock is taller: the dot 200 px higher, by the padding (CSS pixels).
+          if (first) window.__snowmap.map.setPadding({ top: 0, bottom: 200, left: 0, right: 0 });
+          window.__snowmap.map.jumpTo({ center: [lo, la], zoom: zoom - 1, bearing, pitch });
+          return window.__setSun(day, minute, first);
+        },
+        { f: sAt[i] / L, cam: cameras[i], day: `${p.year}-${p.month}-${p.day}`, minute: +p.hour * 60 + +p.minute + +p.second / 60, first: i === 0 },
+      );
+      sunLabel = r.label;
+      if (r.waiting > 0) console.log(`frame ${i}: the shade was not drawn in ${r.ms} ms`);
+      if (i % 25 === 0) console.log(`frame ${i}/${count} (${sunLabel}), ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    },
   });
   console.log(`flight of ${count} frames in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 
@@ -226,7 +273,16 @@ export async function run({ outDir }) {
   // the columns have fixed widths, so the snow does not shift when the distance gains a digit.
   const unit = (u) => `<span style="font-size:.5em;font-weight:600;margin-left:.14em">${u}</span>`;
   const stat = (label, value, width, extra = '') => `<div style="${DEPTH ? `width:${width}px;flex:none` : ''}"><div class="cap" style="font-size:26px;margin-bottom:10px">${label}</div><div class="big" style="font-size:${DEPTH ? 96 : 104}px;white-space:nowrap">${value}</div>${extra}</div>`;
-  const live = (s) => {
+  const live = (s, i) => {
+    if (SUN) {
+      const rows = [hasEle && ['Height', `${num(at(eleS, s))} m`], ['Distance', km(trimM + s)]].filter(Boolean);
+      return `<div class="cap" style="font-size:26px;margin-bottom:4px">${sunNote(tAt[i])}</div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;font-variant-numeric:tabular-nums">
+        <div class="big" style="font-size:150px">${clock(tAt[i])}</div>
+        <div style="display:grid;gap:16px;width:340px;padding-bottom:18px">${rows.map(([k, v]) => `<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="cap" style="font-size:22px">${k}</span><b class="big" style="font-size:56px;white-space:nowrap">${v}</b></div>`).join('')}</div>
+      </div>
+      ${hasEle ? profile(s) : ''}`;
+    }
     const d = Math.round(depthAt(s));
     const bar = `<div style="height:8px;border-radius:4px;margin-top:14px;background:rgba(255,255,255,.22);overflow:hidden"><div style="height:100%;width:${((Math.min(d, scaleMax) / scaleMax) * 100).toFixed(1)}%;background:#eef4fb;border-radius:4px"></div></div>`;
     return `<div style="display:flex;gap:${DEPTH ? 44 : 70}px;font-variant-numeric:tabular-nums">
@@ -239,7 +295,7 @@ export async function run({ outDir }) {
       ${row('Distance', km(stats.distanceM))}${stats.ascentM !== null ? row('Climb', `${num(stats.ascentM)} m`) : ''}${stats.highestM !== null ? row('Highest point', `${num(stats.highestM)} m`) : ''}${DEPTH && maxD >= 1 ? row('Deepest snow, estimated', `~${maxD} cm`) : ''}
       ${snowLine ? `<div class="dim" style="font-size:28px;margin-top:16px">${snowLine}, ${snowWhen}</div>` : ''}
       <div style="margin-top:${DEPTH ? 28 : 36}px">${brand(1.25)}</div><div class="dim" style="font-size:30px;margin-top:20px">Put your own GPX on the snow</div>`;
-  const trCredit = credit(DEPTH || layers.includes('depth') ? ', snow from stations and Copernicus Sentinel-2' : ', snow Copernicus Sentinel-2');
+  const trCredit = credit(`${DEPTH || layers.includes('depth') ? ', snow from stations and Copernicus Sentinel-2' : ', snow Copernicus Sentinel-2'}${SUN ? '. Shade for a clear sky, without trees' : ''}`);
 
   const tmp = path.join(outDir, '.reel');
   await rm(tmp, { recursive: true, force: true });
@@ -256,8 +312,8 @@ export async function run({ outDir }) {
         <div class="title" style="font-size:80px">${title}</div>
         <div class="sub" style="font-size:34px;margin-top:16px">${kind}${dateText ? `, ${dateText}` : ''}, South Tyrol</div>
       </div>
-      <div class="abs scrim" style="height:${atEnd ? 1040 : 820}px;background:linear-gradient(rgba(12,22,34,0),rgba(12,22,34,.85) 26%,rgba(12,22,34,.94))"></div>
-      <div class="abs" style="left:80px;right:180px;bottom:430px;opacity:${alpha}">${atEnd ? end : live(sAt[i])}</div>
+      <div class="abs scrim" style="height:${atEnd ? 1040 : SUN ? 1080 : 820}px;background:linear-gradient(rgba(12,22,34,0),rgba(12,22,34,.85) 26%,rgba(12,22,34,.94))"></div>
+      <div class="abs" style="left:80px;right:180px;bottom:430px;opacity:${alpha}">${atEnd ? end : live(sAt[i], i)}</div>
       <div class="abs dim" style="left:80px;right:180px;bottom:350px;font-size:17px">${trCredit}</div>`, { transparent: true });
   }
   execFileSync('ffmpeg', [
@@ -276,5 +332,5 @@ export async function run({ outDir }) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(outDir, 'reel-9x16.mp4'), '-vf', `select='${pick.map((n) => `eq(n\\,${n})`).join('+')}',scale=360:-1,tile=4x1`, '-frames:v', '1', '-vsync', 'vfr', path.join(outDir, 'reel-sheet.jpg')]);
   await rm(tmp, { recursive: true, force: true });
   // The numbers in the post, for the caption; no positions or times.
-  await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({ site: SITE, title, kind, date, ...stats, trimM: Math.round(trimM), shownM: Math.round(L), seconds: SECONDS, ...(DEPTH ? { maxDepthCm: maxD } : {}), snow: snow && { ...snow, points: undefined, depths: undefined } }, null, 1)}\n`);
+  await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({ site: SITE, title, kind, date, ...stats, trimM: Math.round(trimM), shownM: Math.round(L), seconds: SECONDS, ...(DEPTH ? { maxDepthCm: maxD } : {}), ...(SUN ? { start: clock(raw[0][3]), end: clock(raw.at(-1)[3]), sunrise: clock(sunTimes.sunrise), sunset: clock(sunTimes.sunset) } : {}), snow: snow && { ...snow, points: undefined, depths: undefined } }, null, 1)}\n`);
 }
