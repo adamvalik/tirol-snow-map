@@ -4,7 +4,7 @@ A one-off post (`docs/social.md`, One-off posts: Releases): the share picture of
 
 - **Format**: carousel, 3:4 (1080 × 1440), 6 slides (`1-cover.jpg` to `6-how.jpg`, in that order), and a story (`story-9x16.jpg`). 3:4 is the share picture's own format for Instagram, so the pictures go in as they are; the square one sits on a 3:4 slide (`5-island.jpg`), as a carousel takes the first slide's shape
 - **Post**: Sat 5 Dec 2026, about 18:00, when people are back from the first day of the long weekend. Not Fri 4 Dec: the weekend reel has that slot
-- **Made with**: `node scripts/social.mjs share --gpx pennes-campolasta.gpx --title "Pennes to Campolasta" --tourday --hide-ends --no-labels --out social/posts/2026-12-05-share`, Fri 4 Dec, from the Thu 3 Dec 21:05 data, v1.1.0 live. The track: our own run of Sat 21 Nov from Pennes to Campolasta (COROS file, kept out of git), with the snow on the day of the tour, start and end hidden (it starts in the village), no map labels (a summit name sat under the subtitle, #144): 19.0 km, 1,605 m up, top 2,438 m, 56 % on snow, snow seen from space 13–21 Nov, 28 % of the track seen on the tour day. Snow seen from space 25 Nov to 3 Dec (a clear pass on Thu 3 Dec, 86 % clear). Under snow: Langkofel 77 %, Ortler 78 %, South Tyrol 64 %, the Langkofel story 73 % (a taller view, so another share). The sheet's pictures as it made them are `sheet-*.jpg`
+- **Made with**: the track picture with `node scripts/social.mjs share --gpx pennes-campolasta.gpx --title "Pennes to Campolasta" --tourday --hide-ends --no-labels`, Fri 4 Dec; the rest rendered again Sat 5 Dec from the 13:40 data with `node scripts/social.mjs share --track-picture social/posts/2026-12-05-share/sheet-track-portrait.jpg --out social/posts/2026-12-05-share`, as 21 Nov had left the 14-day timeline. v1.1.0 live. The track: our own run of Sat 21 Nov from Pennes to Campolasta (COROS file, kept out of git), with the snow on the day of the tour, start and end hidden (it starts in the village), no map labels (a summit name sat under the subtitle, #144): 19.0 km, 1,605 m up, top 2,438 m, 56 % on snow, snow seen from space 13–21 Nov, 28 % of the track seen on the tour day. Snow seen from space 28 Nov to 3 Dec (a clear pass on Thu 3 Dec, 86 % clear). Under snow: Langkofel 77 %, Ortler 78 %, South Tyrol 64 %, the Langkofel story 73 % (a taller view, so another share). The sheet's pictures as it made them are `sheet-*.jpg`
 - **Before posting**: if a new clear satellite day comes before Saturday, render again (about 2 minutes) and check the four numbers in the alt text against the pictures
 - **Before posting, the track**: "Run" is the activity type from the file; change the file's `<type>` and render again if it should say Hike or Tour
 
@@ -42,15 +42,15 @@ A picture made with the app of a run from Pennes to Campolasta in the Sarntal Al
 ```
 
 ```
-A picture made with the app: the Langkofel / Sassolungo and the Sella in the Dolomites in 3D, white with the snow seen from space between 25 Nov and 3 Dec, green in the valleys. 77% of the view under snow. Cima Map, cimamap.com.
+A picture made with the app: the Langkofel / Sassolungo and the Sella in the Dolomites in 3D, white with the snow seen from space between 28 Nov and 3 Dec, green in the valleys. 77% of the view under snow. Cima Map, cimamap.com.
 ```
 
 ```
-A picture made with the app: the Ortler / Ortles and Monte Cevedale in 3D, white with the snow seen from space between 25 Nov and 3 Dec, green forest in the valleys below. 78% of the view under snow.
+A picture made with the app: the Ortler / Ortles and Monte Cevedale in 3D, white with the snow seen from space between 28 Nov and 3 Dec, green forest in the valleys below. 78% of the view under snow.
 ```
 
 ```
-Also square, for a chat: South Tyrol as a 3D block, white with the snow seen from space between 25 Nov and 3 Dec, the valleys green. 64% of the view under snow.
+Also square, for a chat: South Tyrol as a 3D block, white with the snow seen from space between 28 Nov and 3 Dec, the valleys green. 64% of the view under snow.
 ```
 
 ```
