@@ -1,0 +1,47 @@
+{
+ "site": "https://cimamap.com/",
+ "title": "Biwak Mintl Overnighter",
+ "kind": "Hike",
+ "dates": [
+  "2026-11-28",
+  "2026-11-29"
+ ],
+ "hut": {
+  "name": "Biwak Mintl",
+  "ele": 2144,
+  "kind": "wood"
+ },
+ "day1": {
+  "distanceM": 12036,
+  "ascentM": 1255,
+  "highestM": 2479,
+  "start": "09:43",
+  "arrive": "16:23"
+ },
+ "day2": {
+  "distanceM": 10582,
+  "ascentM": 647,
+  "highestM": 2581,
+  "leave": "07:33",
+  "end": "14:43"
+ },
+ "sunset": "16:29",
+ "sunrise": "07:36",
+ "hutSun": {
+  "Last sun": "16:06",
+  "First sun": "09:43"
+ },
+ "trimM": 400,
+ "seconds": 20,
+ "snow": {
+  "date": "2026-11-28",
+  "sensor": "Sentinel-2",
+  "day": "2026-11-28",
+  "route": {
+   "snow": 0.8618654073199528,
+   "unseen": 0,
+   "lowestSnowM": 1524,
+   "maxDepthCm": 43
+  }
+ }
+}
