@@ -1,0 +1,27 @@
+{
+ "site": "https://cimamap.com/",
+ "title": "Snowshoe hike",
+ "kind": "Hike",
+ "date": "2026-12-05",
+ "distanceM": 16689,
+ "ascentM": 1258,
+ "highestM": 2173,
+ "trimM": 400,
+ "shownM": 15525,
+ "seconds": 18,
+ "start": "08:28",
+ "end": "18:00",
+ "sunrise": "07:43",
+ "sunset": "16:27",
+ "snow": {
+  "date": "2026-12-03",
+  "sensor": "Sentinel-2",
+  "day": null,
+  "route": {
+   "snow": 0.7897271268057785,
+   "unseen": 0,
+   "lowestSnowM": 1524.0603715225864,
+   "maxDepthCm": 32
+  }
+ }
+}
