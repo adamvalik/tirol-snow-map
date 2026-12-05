@@ -82,3 +82,5 @@ Make your own picture
 ```
 
 ## Posted
+
+Sat 5 Dec 2026, about 20:00, 6 slides with the snowshoe hike of the day as slide 2.
