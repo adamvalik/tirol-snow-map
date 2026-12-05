@@ -40,3 +40,4 @@ The 3D terrain of the Sella and Langkofel in the Dolomites as the shade of the r
 
 ## Posted
 
+- Sat 28 Nov 2026, scheduled in the app the evening before. No story.

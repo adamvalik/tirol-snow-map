@@ -18,7 +18,7 @@ A post idea goes into the tracker, not into this file. A new kind of post that w
 
 The account does two jobs at once:
 
-- **It answers the question the app answers**: where is the snow in South Tyrol, and where will it be? With the app's own data on the real terrain, never stock photos or generated landscapes. A dated map of what the satellite saw, what about 350 stations measured and what the forecast says is rarer and more useful than a photo from one slope.
+- **It answers the question the app answers**: where is the snow in South Tyrol, and where will it be? With the app's own data on the real terrain, never stock photos or generated landscapes. A dated map of what the satellite saw, what about 330 stations measured and what the forecast says is rarer and more useful than a photo from one slope.
 - **It shows the app.** Reels of what the map can do (sun and shade, lifts in 3D, a tour on the terrain, the timeline) make people want to try it themselves. These posts are for views and curiosity, and every one ends on cimamap.com.
 
 Being right matters more than being loud. A viral snow map that turns out wrong costs the trust the app lives on. Posts say "forecast" and give the time it is for, and use "up to" only for the most anywhere in the area.
@@ -52,13 +52,18 @@ Recurring posts with the same look each time, so people recognise them and come 
 
 Script names are posts of `scripts/social.mjs` (Making a post). The rest of the week is filled with one-off posts.
 
+Weekend snow sounds and looks the same every Friday, like a weather report on TV:
+
+- **Music**: always the theme of *Panorama* (Česká televize), picked in the app's music library. Not a new track each week.
+- **Story**: the reel itself, shared to the story, with the link sticker on it. The script still makes `story-9x16.jpg`, as a spare.
+
 ## One-off posts
 
 Ideas that do not belong to a series. Each is tried at least once before Christmas.
 
 | Kind | Format | Examples |
 | --- | --- | --- |
-| **Facts** | Carousel | The 350 stations and where they stand; the highest station; the deepest snow today; what a brown dot means |
+| **Facts** | Carousel | The stations on the map (about 330), what each measures and where they stand; the highest station; the deepest snow today; what a brown dot means |
 | **Comparisons** | Reel or carousel | Noon on 21 June and 21 December in the same valley; a north face and the south face across from it; the snow line now and two weeks ago |
 | **How to** | Reel, phone recording | Check your mountain in 10 seconds; load a GPX file; share the view |
 | **From space** | Picture or carousel | The true-colour satellite photo; what "60 m from space" means and why clouds hide the snow |
@@ -113,6 +118,7 @@ From Instagram's own statements (Adam Mosseri) and the larger studies of 2026. T
 - At most one emoji, three to five hashtags.
 - An en dash (–), never an em dash. No middle dots.
 - Ask for a send only when the post is useful to send ("Send it to the one you tour with").
+- No "I", "my", "we" or "our" on the pictures or in the captions: the map and the data speak ("Cima Map puts them together", "the map's own estimate").
 
 ## The rules
 
@@ -172,6 +178,8 @@ What to check before posting:
 npm ci
 node scripts/social.mjs storm     # forecast reel (9:16 MP4), cover (4:5) and story (9:16)
 node scripts/social.mjs intro     # the carousel that says what the map shows
+node scripts/social.mjs sources   # the carousel that says where the data comes from, one source a slide
+node scripts/social.mjs stations  # Facts: the stations on the map, how high they stand, what they measure, the dots
 node scripts/social.mjs island    # South Tyrol with the snow the satellite saw last
 node scripts/social.mjs fallen    # after a storm: the stations with the most new snow in 72 h
 node scripts/social.mjs weekend   # Friday: snow on the ground by height, new snow to Sunday (reel and story)
@@ -181,18 +189,22 @@ node scripts/social.mjs overnight --gpx day1.gpx --gpx2 day2.gpx   # Tour: two d
 node scripts/social.mjs sun --mode day --place dolomites       # Map trick: sun and shade from sunrise to sunset (reel)
 node scripts/social.mjs sun --mode sunset                      # the last light on the summits; also --mode sunrise
 node scripts/social.mjs sun --mode year --place gardena        # true noon from 21 June to 21 December (reel)
+node scripts/social.mjs lifts --out social/posts/<date>-lifts  # Map trick: lifts and slopes in 3D over a few ski areas (reel)
 ```
 
 | Post | Makes | Data | Takes |
 | --- | --- | --- | --- |
 | `storm` | `reel-9x16.mp4`, `cover-4x5.jpg`, `story-9x16.jpg` | `forecast.json` | a few minutes |
 | `intro` | `1-cover.jpg` to `6-open.jpg` | the current layers | a minute |
+| `sources` | `1-cover.jpg` to `7-together.jpg` | `satellite.json`, `stations.json`, `forecast.json` | a minute |
+| `stations` | `1-cover.jpg` to `6-open.jpg` | `stations.json` | two minutes |
 | `island` | `island-4x5.jpg` | the last satellite day | a minute |
 | `fallen` | `fallen-4x5.jpg`, `story-9x16.jpg` | `stations.json` | a minute |
 | `weekend` | `reel-9x16.mp4`, `story-9x16.jpg` | `stations.json`, `forecast.json` | about 12 minutes |
 | `track` | `reel-9x16.mp4` | the GPX file, the snow of its day | about 15 minutes |
 | `overnight` | `reel-9x16.mp4` | both GPX files, the snow of day 1, the sun and shade the app draws | 1 to 2 hours: every frame waits for the shade |
 | `sun` | `reel-9x16.mp4` | the sun and shade the app draws | 30 to 100 minutes: every frame waits for the shade |
+| `lifts` | `reel-9x16.mp4` | `areas.json` in the folder, the snow and the winter sports layer | about 40 minutes for five areas |
 
 Every post writes into `social/posts/<date>-<post>/` (`--out` for another folder; `track --depth` into `<date>-track-depth`, `sun` with a mode other than `day` into `<date>-sun-<mode>`). A reel also leaves `reel-end.jpg` (the last frame, the cover) and `reel-sheet.jpg` (a few frames to check). `data.json` keeps the numbers the post shows and when the data was made, so the caption can be checked against it; the pictures are not kept in git. `caption.md` is written by hand or by the session next to them and is kept, so the folder is the log of what was posted.
 
@@ -319,6 +331,24 @@ Asking a session, for example:
 - "Show how the shade grows towards winter." (`sun --mode year --place gardena`)
 - "Add a place for the Rosengarten at sunset." (a new line in `SUN_PLACES`, rendered `--quick` first)
 
+### The lifts reel
+
+The lifts reel flies over a few ski areas, one after the other, with the app's winter sports layer on the snow (the white `snow` layer): the lifts in 3D, the slopes in their colours. Over each area the camera turns while it zooms in to a lift, so its cabins or chairs show, or out from one to the whole area, tilted up to 74°. Each area gets about 3.4 s and a line at the bottom; the last one holds 2.6 s longer on "Every lift and slope in 3D" and the address. It belongs to the Map trick series, and it is the post for the start of the ski season or a long weekend.
+
+The app does not know which lifts run, so what each area's line says comes from the ski areas themselves and goes in `areas.json` in the post's folder. Without the file, the script writes an example there and stops. The fields:
+
+| Field | What |
+| --- | --- |
+| `title`, `sub` | The top of every frame (`<br>` breaks a line) |
+| `areas` | In order: `place` (a key of `LIFT_PLACES`), `name` (small, above), `head` (large: "Open", "Sat 5 Dec"), `line` (below) |
+| `source` | Where the dates come from and when, in the credit: "Opening dates from the ski areas, as of 1 Dec. Check before you go." |
+| `seconds` | Seconds per area, optional, 3.4 |
+| `layers` | The app's layers, as in a share link, optional; `snow,winter,hillshade,relief,labels,basemap` |
+
+Places, each a start and an end camera in `LIFT_PLACES` in `scripts/social/posts/lifts.mjs`: `obereggen`, `meran2000`, `carezza`, `seiseralm` and `ritten` (Rittner Horn). A new one is one more line: the app builds the lifts in 3D from map zoom 13.3, which is 14.3 here, with the finer cables and the carriers from 16.3; the zoom goes towards the camera's centre, so put it on a lift's middle. Find the lifts' ends in `web/src/data/winter.json` and render `--quick` first (about 5 minutes). The camera turns straight from one bearing to the other, so write a turn across north as -15 to 10, not 345 to 10, or it swings the long way round. Where the map does not settle (the 3D lifts are built again and again), a frame is taken after 20 s anyway and the log says "map not idle after 20 s"; a few are fine, many make the render slow, and a wider, flatter camera helps (Meran 2000 at zoom 15.1 and tilt 66 never settled).
+
+Dates are the ski areas' plans and change with the snow, so check their sites on the day of the post, and say in the caption that they are the areas' own dates.
+
 ### What goes with a post
 
 `caption.md` holds everything that is set in the app besides the pictures, so posting from the phone is copying, not deciding. Everything that is pasted (the caption, each alt text, a sticker's text) sits in its own code block, so it copies with one tap on a phone; the rest is a short list. What it covers:
@@ -328,12 +358,12 @@ Asking a session, for example:
 | **Caption** | All | The text, ready to paste: first line what it shows, the German and Italian lines, the avalanche line on snow posts, at most five hashtags |
 | **Alt text** | Pictures, carousels; reels where the app offers it | One line per picture, what it shows (Advanced settings, Write alt text). The app does not offer it for reels everywhere |
 | **Location** | All | The valley, the group or South Tyrol (Südtirol) |
-| **Music** | Reels, optionally carousels | A mood and search words for the app's library (calm, instrumental, no lyrics over text), at low volume so the map is the point, where the editor has a volume slider. Instagram's suggestions change daily, so the name of a track is picked in the app: one marked trending (an arrow) helps reach. Not on posts with sad or tense news |
+| **Music** | Reels, optionally carousels | A mood and search words for the app's library (calm, instrumental, no lyrics over text), at low volume so the map is the point, where the editor has a volume slider. Instagram's suggestions change daily, so the name of a track is picked in the app: one marked trending (an arrow) helps reach. Not on posts with sad or tense news. Weekend snow keeps its own track (Series) |
 | **Cover** | Reels | Which frame, usually the last one with the number and the address; checked in the 3:4 grid crop |
 | **Topics** | Reels, where the app offers it | Up to three in Advanced settings, for example Skiing, Weather, Travel; not in every app version or region |
 | **Share to feed** | Reels | On, so the reel is on the grid |
 | **Pin** | When it matters | The intro carousel always; a storm post until the storm is over |
-| **Story** | When it brings the link | Which picture, the link sticker (`cimamap.com/?ref=ig-story`) with its own text set in the app ("Customize sticker text"; without it the sticker shows the bare address), and a poll or quiz if one fits. Where they go: the poll or quiz over the map in the middle, never in the top band where Instagram shows the account and the progress bar; the link sticker under the credits, above the reply bar |
+| **Story** | When it brings the link | Which picture (or the reel itself, as for Weekend snow), the link sticker (`cimamap.com/?ref=ig-story`) with its own text set in the app ("Customize sticker text"; without it the sticker shows the bare address), and a poll or quiz if one fits. Where they go: the poll or quiz over the map in the middle, never in the top band where Instagram shows the account and the progress bar; the link sticker under the credits, above the reply bar |
 | **After posting** | All | Answer comments the same day; note under Posted in `caption.md` when it went out |
 
 ## From by hand to automatic
@@ -361,7 +391,7 @@ Done once, by the owner, in the Instagram app:
 
   ```
   Where is the snow in South Tyrol?
-  3D map: snow from space, 350 stations, forecast.
+  3D map: snow from space, 330 stations, forecast.
   Free, no account.
   Not for avalanche decisions.
   ```

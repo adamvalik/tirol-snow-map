@@ -41,6 +41,7 @@ export async function start() {
   });
   mapPage = await (await browser.newContext({ viewport: { width: 1440, height: 1000 }, ignoreHTTPSErrors: true })).newPage();
   mapPage.on('pageerror', (e) => console.log('pageerror', e.message));
+  mapPage.on('console', (m) => m.text().startsWith('map not idle') && console.log(m.text()));
 
   const font = async (wt) => (await readFile(`node_modules/@fontsource/barlow/files/barlow-latin-${wt}-normal.woff2`)).toString('base64');
   const fontCss = (await Promise.all([400, 500, 600, 700].map(async (wt) => `@font-face{font-family:Barlow;font-weight:${wt};src:url(data:font/woff2;base64,${await font(wt)}) format('woff2')}`))).join('');
@@ -123,9 +124,17 @@ export async function openMap({ hash, size, labels, textScale = 1 }) {
       window.__shoot = async ([zoom, lat, lon, bearing, pitch], settleMs) => {
         // The camera is given for the export; the canvas is half as wide in CSS pixels.
         map.jumpTo({ center: [lon, lat], zoom: zoom - 1, bearing, pitch });
-        await new Promise((r) => map.once('idle', r));
+        // A map that keeps redrawing never goes idle; after 20 s the frame is taken as it is.
+        const limit = (wait) => {
+          let timer;
+          return Promise.race([
+            wait.then(() => clearTimeout(timer)),
+            new Promise((r) => (timer = setTimeout(() => (console.log('map not idle after 20 s, shot anyway'), r()), 20_000))),
+          ]);
+        };
+        await limit(new Promise((r) => map.once('idle', r)));
         if (settleMs) await new Promise((r) => setTimeout(r, settleMs));
-        await idle();
+        await limit(idle());
         const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
         await new Promise((r) => {
           map.once('render', () => {

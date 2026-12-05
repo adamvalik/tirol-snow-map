@@ -1,0 +1,20 @@
+{
+ "site": "https://cimamap.com/",
+ "forecastMaxCm": 0,
+ "forecastFetchedAt": "2026-12-01T07:56:13.242Z",
+ "satelliteDay": "2026-11-28",
+ "stations": 450,
+ "stationsRounded": 450,
+ "sources": [
+  {
+   "name": "Weather service of the Autonomous Province of Bolzano - South Tyrol",
+   "licence": "CC0 1.0",
+   "count": 97
+  },
+  {
+   "name": "Euregio avalanche warning services station network (avalanche.report)",
+   "licence": "Per operator; LWD Tirol, GeoSphere Austria, ARPAV and SLF data are CC BY 4.0",
+   "count": 461
+  }
+ ]
+}

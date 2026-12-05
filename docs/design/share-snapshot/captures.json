@@ -5,7 +5,15 @@
    1080,
    1440
   ],
-  "ms": 47369
+  "ms": 75433,
+  "fit": {
+   "extentKm": 5.1,
+   "maxZoom": 13.07,
+   "fitBounds": 11.29,
+   "rounds": 6,
+   "final": 12.41,
+   "atLimit": false
+  }
  },
  "track-min": {
   "hash": "#map=12/46.53/11.6/0/58&layers=labels,hillshade,relief,basemap",
@@ -13,7 +21,65 @@
    1080,
    1440
   ],
-  "ms": 78777
+  "ms": 83995,
+  "fit": {
+   "extentKm": 5.1,
+   "maxZoom": 13.07,
+   "fitBounds": 12.04,
+   "rounds": 10,
+   "final": 13.07,
+   "atLimit": true
+  }
+ },
+ "track-story": {
+  "hash": "#map=12/46.53/11.6/0/58&layers=labels,hillshade,relief,basemap",
+  "canvas": [
+   1080,
+   1920
+  ],
+  "ms": 67199,
+  "fit": {
+   "extentKm": 5.1,
+   "maxZoom": 13.07,
+   "fitBounds": 11.03,
+   "rounds": 5,
+   "final": 12.13,
+   "atLimit": false
+  }
+ },
+ "track-long": {
+  "hash": "#map=11/46.71/11.39/0/0&layers=labels,hillshade,relief,basemap",
+  "canvas": [
+   1080,
+   1440
+  ],
+  "ms": 80842,
+  "fit": {
+   "extentKm": 16.2,
+   "maxZoom": 12.37,
+   "bearing": 331,
+   "pitch": 60,
+   "fitBounds": 9.6,
+   "rounds": 6,
+   "hiddenFirst": 0.176,
+   "tried": [
+    {
+     "turn": 45,
+     "pitch": 60,
+     "hidden": 0.088,
+     "width": 0.98
+    },
+    {
+     "turn": -45,
+     "pitch": 60,
+     "hidden": 0,
+     "width": 1
+    }
+   ],
+   "hidden": 0,
+   "final": 11.28,
+   "atLimit": false
+  }
  },
  "dolomites-story": {
   "hash": "#map=10.85/46.515/11.86/-25/72&layers=forecast,labels,hillshade,relief,basemap&f=20",
@@ -21,7 +87,7 @@
    1080,
    1920
   ],
-  "ms": 12222
+  "ms": 17913
  },
  "dolomites-4x5": {
   "hash": "#map=10.95/46.515/11.86/-25/68&layers=forecast,labels,hillshade,relief,basemap&f=20",
@@ -29,7 +95,7 @@
    1080,
    1350
   ],
-  "ms": 28688
+  "ms": 29771
  },
  "island": {
   "hash": "#map=8.15/46.63/11.46/0/40&layers=forecast,hillshade,relief,island&f=20",
@@ -37,7 +103,7 @@
    1080,
    1080
   ],
-  "ms": 5083
+  "ms": 2757
  },
  "ortler-wide": {
   "hash": "#map=11.25/46.47/10.64/35/70&layers=forecast,labels,hillshade,relief,basemap&f=20",
@@ -45,6 +111,6 @@
    1920,
    1080
   ],
-  "ms": 29525
+  "ms": 22706
  }
 }

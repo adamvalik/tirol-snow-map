@@ -10,6 +10,7 @@ import { setupMapLoading } from './app/mapLoading.ts';
 import { setupNewDeployReload } from './app/newDeploy.ts';
 import { PointPanel } from './app/point.ts';
 import { setupShare } from './app/share.ts';
+import { setupInstall } from './app/install.ts';
 import { setupSources } from './app/sources.ts';
 import { applyLinkSwitches } from './app/switches.ts';
 import { dayView, loadHistory, setupTimeline } from './app/timeline.ts';
@@ -26,6 +27,8 @@ import { edgeStyle, terrainExaggeration } from './layers/terrain.ts';
 import type { App } from './layers/types.ts';
 import { createMap, DEFAULT_VIEW } from './map.ts';
 import { onNearLoaded } from './nearFirst.ts';
+import type { CaptureRequest } from './picture/capture.ts';
+import type { PictureSpec } from './picture/render.ts';
 import { parseHash } from './viewState.ts';
 
 // Tells the inline script in index.html that the app's code runs (it shows the start screen otherwise).
@@ -72,12 +75,17 @@ function start() {
   setupLayout(map);
   setupLocate(map);
   setupWarnings();
+  const point = new PointPanel(map, terrainExaggeration, pointSnow);
   const app: App = {
     map,
     basemap: basemapLayers(),
     initial,
-    syncHash: setupShare(map, () => [...layersView(), dayView()]),
-    point: new PointPanel(map, terrainExaggeration, pointSnow),
+    syncHash: setupShare(
+      map,
+      () => [...layersView(), dayView()],
+      () => (point.current ? [point.current.lngLat.lng, point.current.lngLat.lat] : null),
+    ),
+    point,
   };
   setupLayers(app);
   setupSources();
@@ -86,6 +94,7 @@ function start() {
   // Opened from a link with a view (a shared link, or a reload). Only that it has one, never the view.
   if (window.location.hash.length > 1) track('arrive/link');
   loadHistory();
+  setupInstall();
   setupWhatsNew();
 
   watchContext(map);
@@ -125,7 +134,17 @@ function start() {
     document.body.dataset.mapReadyMs = String(Math.round(performance.now()));
     markStarted();
   });
-  Object.assign(window, { __snowmap: { map, gpx: { load: loadGpxText, loadFile: loadGpxFile, remove: removeGpx, fly: flyToGpx, track: gpxTrack, snow: gpxSnow } } });
+  Object.assign(window, {
+    __snowmap: {
+      map,
+      gpx: { load: loadGpxText, loadFile: loadGpxFile, remove: removeGpx, fly: flyToGpx, track: gpxTrack, snow: gpxSnow },
+      // The share picture, loaded on first use (picture/).
+      picture: {
+        capture: async (req: CaptureRequest) => (await import('./picture/capture.ts')).capturePicture(map, req),
+        render: async (spec: PictureSpec) => (await import('./picture/render.ts')).renderPicture(map, spec),
+      },
+    },
+  });
 
   const onBasemapError = setupBasemapRetry(map);
   map.on('error', (e: maplibregl.ErrorEvent & { sourceId?: string }) => {

@@ -1,0 +1,101 @@
+{
+ "site": "https://cimamap.com/",
+ "stationsGeneratedAt": "2026-12-04T09:19:19.231Z",
+ "inData": 438,
+ "onMap": 322,
+ "southTyrol": 100,
+ "medianElevation": 2065,
+ "measures": {
+  "Air temperature": 316,
+  "Wind": 208,
+  "Snow depth": 151,
+  "Rain and snow in 24 h": 96
+ },
+ "bare": 9,
+ "bands": [
+  {
+   "label": "Under 1,000 m",
+   "all": 34,
+   "snow": 5
+  },
+  {
+   "label": "1,000–1,500 m",
+   "all": 60,
+   "snow": 22
+  },
+  {
+   "label": "1,500–2,000 m",
+   "all": 52,
+   "snow": 37
+  },
+  {
+   "label": "2,000–2,500 m",
+   "all": 100,
+   "snow": 64
+  },
+  {
+   "label": "2,500–3,000 m",
+   "all": 57,
+   "snow": 22
+  },
+  {
+   "label": "Over 3,000 m",
+   "all": 19,
+   "snow": 1
+  }
+ ],
+ "highest": {
+  "name": "Sölden Kreuzspitze",
+  "elevation": 3453,
+  "snowDepthCm": null,
+  "operator": "LWD Tirol",
+  "observedAt": "2026-12-04T09:00:00.000Z"
+ },
+ "highestSouthTyrol": {
+  "name": "Signalgipfel Wilder Freiger - Anticima Cima Libera",
+  "elevation": 3399,
+  "snowDepthCm": null,
+  "operator": "Autonomous Province of Bolzano - South Tyrol",
+  "observedAt": "2026-12-04T09:00:00.000Z"
+ },
+ "lowest": {
+  "name": "Salurn - Salorno",
+  "elevation": 212,
+  "snowDepthCm": null,
+  "operator": "Autonomous Province of Bolzano - South Tyrol",
+  "observedAt": "2026-12-04T09:00:00.000Z"
+ },
+ "highestSnowSensor": {
+  "name": "Schnals Teufelsegg - Senales Teufelsegg",
+  "elevation": 3035,
+  "snowDepthCm": 29.5,
+  "operator": "Autonomous Province of Bolzano - South Tyrol",
+  "observedAt": "2026-12-04T09:00:00.000Z"
+ },
+ "deepest": {
+  "name": "Pitztaler Gletscher",
+  "elevation": 2837,
+  "snowDepthCm": 114.3,
+  "operator": "Tiroler Wasserkraft AG",
+  "observedAt": "2026-12-04T09:00:00.000Z"
+ },
+ "deepestSouthTyrol": {
+  "name": "Eurac S3 Oberetteshütte - Rifugio Oberettes",
+  "elevation": 2680,
+  "snowDepthCm": 62,
+  "operator": "Eurac Research",
+  "observedAt": "2026-12-04T07:00:00.000Z"
+ },
+ "sources": [
+  {
+   "name": "Weather service of the Autonomous Province of Bolzano - South Tyrol",
+   "ok": true,
+   "count": 97
+  },
+  {
+   "name": "Euregio avalanche warning services station network (avalanche.report)",
+   "ok": true,
+   "count": 351
+  }
+ ]
+}

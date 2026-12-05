@@ -1,5 +1,6 @@
 // The data age: how old the stations, the satellite view and the forecast are, in the sidebar and
-// in the phone's name pill. Amber when a source is stale. Tapping it opens About.
+// in the phone's name pill. Amber when a source is stale. In the sidebar each age opens its own row
+// under About (sources.ts); the pill opens About.
 
 export type AgeKey = 'stations' | 'satellite' | 'forecast';
 
@@ -34,16 +35,16 @@ function render() {
     const a = ages.get(key);
     // Not set yet: empty, which shows a grey placeholder until the source has loaded (style.css).
     const text = !a ? '' : a.at ? shortAge(a.at) : (a.missing ?? '–');
+    const word = `${NAMES[key]} ${text || 'loading'}${a?.stale ? ', out of date' : ''}`;
     for (const el of document.querySelectorAll<HTMLElement>(`[data-age="${key}"]`)) {
       el.classList.toggle('stale', !!a?.stale);
       el.querySelector('.age-value')!.textContent = text;
       el.title = a?.stale ? `${NAMES[key]}: out of date` : '';
+      if (el.matches('button')) el.setAttribute('aria-label', `${word}. Where this data comes from`);
     }
-    words.push(`${NAMES[key]} ${text || 'loading'}${a?.stale ? ', out of date' : ''}`);
+    words.push(word);
   }
-  const label = `Data age: ${words.join(', ')}. Open About the data`;
-  document.getElementById('data-age')?.setAttribute('aria-label', label);
-  document.getElementById('brand-pill')?.setAttribute('aria-label', `Cima Map. ${label}`);
+  document.getElementById('brand-pill')?.setAttribute('aria-label', `Cima Map. Data age: ${words.join(', ')}. Open About the data`);
 }
 
 /** Sets one source's age. */

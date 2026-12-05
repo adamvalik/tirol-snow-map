@@ -2,7 +2,9 @@
 // since the last visit. A patch does not bring the card back: people care about new features, not
 // fixes. Only the version seen is kept, in localStorage, nothing else. The notes are the minor
 // version's row of the Releases table (docs/release-plan.md, read at build time), plus one line per
-// patch since (scripts/release-notes.mjs, cardNotes).
+// patch since (scripts/release-notes.mjs, cardNotes). On a phone in the browser the card also says how
+// to add the app to the home screen (install.ts).
+import { installHintHtml } from './install.ts';
 import { track } from './analytics.ts';
 import { icon, type IconName } from './icons.ts';
 import { escapeHtml } from '../format.ts';
@@ -44,8 +46,8 @@ const WELCOME: [IconName, string][] = [
   ['stack', 'More layers: winter sports, sun and shade, bivouacs, via ferratas, and your own GPX track.'],
 ];
 
-/** The card's inner markup. */
-export function introHtml(kind: IntroKind, version: string, notes: readonly string[]): string {
+/** The card's inner markup; `install` is the home screen hint, if one is due. */
+export function introHtml(kind: IntroKind, version: string, notes: readonly string[], install = ''): string {
   const body =
     kind === 'welcome'
       ? `<ul class="intro-list">${WELCOME.map(([name, text]) => `<li><span class="intro-icon" aria-hidden="true">${icon(name, 18)}</span><span>${text}</span></li>`).join('')}</ul>`
@@ -59,6 +61,7 @@ export function introHtml(kind: IntroKind, version: string, notes: readonly stri
       <button type="button" class="icon-btn" data-intro-close aria-label="Close">${icon('x', 18)}</button>
     </div>
     ${body}
+    ${install}
     <div class="intro-foot">${link}<button type="button" class="intro-ok" data-intro-close>Got it</button></div>`;
 }
 
@@ -104,7 +107,7 @@ export function showIntro(kind: IntroKind) {
   el.className = 'intro-card';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-labelledby', 'intro-title');
-  el.innerHTML = introHtml(kind, APP_VERSION, RELEASE_NOTES);
+  el.innerHTML = introHtml(kind, APP_VERSION, RELEASE_NOTES, installHintHtml('card'));
   el.addEventListener('click', (e) => {
     if ((e.target as Element).closest('[data-intro-close]')) close();
   });
