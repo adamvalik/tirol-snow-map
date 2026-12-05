@@ -15,6 +15,8 @@
 // --gpx      one of our own tracks: a picture from "Picture of this track" (docs/social.md, Tours)
 // --title    the track picture's title (else the track's name)
 // --tourday  turn on "Snow on the day of the tour" (the day in the file must be in the timeline)
+// --track-picture FILE  a track picture the sheet made before, instead of --gpx (once the tour's
+//             day has left the 14-day timeline, the sheet can no longer show its snow)
 // --no-labels  the track picture without map labels, when a summit name lands under its texts (#144)
 // --hide-ends  turn on "Hide start and end" (300 m each), for a track that starts or ends at a home
 //
@@ -24,7 +26,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { SITE, arg, brand, data, dayOnly, frame, mapPage } from '../core.mjs';
 
-export const usage = 'share [--views dolomites,ortler,island] [--gpx FILE] [--title TEXT] [--tourday] [--hide-ends] [--no-labels]';
+export const usage = 'share [--views dolomites,ortler,island] [--gpx FILE] [--title TEXT] [--tourday] [--hide-ends] [--no-labels] [--track-picture FILE]';
 
 // Hashes for the 1440 × 1000 window the posts use; the picture keeps the window's ground width.
 const VIEWS = {
@@ -111,7 +113,11 @@ export async function run({ outDir }) {
   }
 
   const gpx = arg('gpx');
-  if (gpx) {
+  const kept = arg('track-picture');
+  if (kept) {
+    // A track picture the sheet made before, for when the tour's day has left the timeline.
+    pictures.unshift({ name: 'track', format: 'portrait', uri: `data:image/jpeg;base64,${(await readFile(kept)).toString('base64')}` });
+  } else if (gpx) {
     await open(`#map=9/46.6/11.45/0/0&l=-stations${process.argv.includes('--no-labels') ? ',-labels' : ''}`);
     await mapPage.evaluate(async ([text, fileName]) => {
       await window.__snowmap.gpx.load(text, fileName);
@@ -188,5 +194,5 @@ export async function run({ outDir }) {
       <div>${brand(1.4)}</div>
     </div>`);
 
-  await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({ site: SITE, made: new Date().toISOString(), views: names, gpx: gpx ? path.basename(gpx) : null, satellite: sat.available ? { date: sat.date, day: dayOnly(`${sat.date}T12:00:00Z`), clearShare: sat.clearShare } : null }, null, 1)}\n`);
+  await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({ site: SITE, made: new Date().toISOString(), views: names, gpx: gpx ? path.basename(gpx) : null, trackPicture: kept ? path.basename(kept) : null, satellite: sat.available ? { date: sat.date, day: dayOnly(`${sat.date}T12:00:00Z`), clearShare: sat.clearShare } : null }, null, 1)}\n`);
 }
