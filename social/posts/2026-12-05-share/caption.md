@@ -4,16 +4,15 @@ A one-off post (`docs/social.md`, One-off posts: Releases): the share picture of
 
 - **Format**: carousel, 3:4 (1080 × 1440), 6 slides (`1-cover.jpg` to `6-how.jpg`, in that order), and a story (`story-9x16.jpg`). 3:4 is the share picture's own format for Instagram, so the pictures go in as they are; the square one sits on a 3:4 slide (`5-island.jpg`), as a carousel takes the first slide's shape
 - **Post**: Sat 5 Dec 2026, about 18:00, when people are back from the first day of the long weekend. Not Fri 4 Dec: the weekend reel has that slot
-- **Made with**: the track picture with `node scripts/social.mjs share --gpx pennes-campolasta.gpx --title "Pennes to Campolasta" --tourday --hide-ends --no-labels`, Fri 4 Dec; the rest rendered again Sat 5 Dec from the 13:40 data with `node scripts/social.mjs share --track-picture social/posts/2026-12-05-share/sheet-track-portrait.jpg --out social/posts/2026-12-05-share`, as 21 Nov had left the 14-day timeline. v1.1.0 live. The track: our own run of Sat 21 Nov from Pennes to Campolasta (COROS file, kept out of git), with the snow on the day of the tour, start and end hidden (it starts in the village), no map labels (a summit name sat under the subtitle, #144): 19.0 km, 1,605 m up, top 2,438 m, 56 % on snow, snow seen from space 13–21 Nov, 28 % of the track seen on the tour day. Snow seen from space 28 Nov to 3 Dec (a clear pass on Thu 3 Dec, 86 % clear). Under snow: Langkofel 77 %, Ortler 78 %, South Tyrol 64 %, the Langkofel story 73 % (a taller view, so another share). The sheet's pictures as it made them are `sheet-*.jpg`
+- **Made with**: the track picture by the owner in the app on Sat 5 Dec, on the phone, from today's snowshoe hike in the Sarntal Alps ("Snowshoe hike" typed as the title; "Run" is the watch file's activity type, which the app cannot change): 16.7 km, 1,258 m up, top 2,173 m, 78 % on snow, snow seen from space 1–3 Dec. Start and end are shown ("Hide start and end" was off). The rest by `node scripts/social.mjs share --track-picture social/posts/2026-12-05-share/sheet-track-portrait.jpg --out social/posts/2026-12-05-share`, Sat 5 Dec, from the 13:40 data, v1.1.0 live. Snow seen from space 28 Nov to 3 Dec (a clear pass on Thu 3 Dec, 86 % clear). Under snow: Langkofel 77 %, Ortler 78 %, South Tyrol 64 %, the Langkofel story 73 % (a taller view, so another share). The sheet's pictures as it made them are `sheet-*.jpg`
 - **Before posting**: if a new clear satellite day comes before Saturday, render again (about 2 minutes) and check the four numbers in the alt text against the pictures
-- **Before posting, the track**: "Run" is the activity type from the file; change the file's `<type>` and render again if it should say Hike or Tour
 
 ## Caption
 
 ```
 New in Cima Map: share the map as a picture.
 
-Tap share, pick a format (3:4 for the feed, a story, square for a chat, or wide) and the picture is ready: the mountains in 3D, the snow seen from space, the name of the place and the dates of the data. The pictures in this post were made that way: a run from Pennes to Campolasta with the snow on its day, 21 November, and three views with the snow the satellite saw up to Thursday 3 December.
+Tap share, pick a format (3:4 for the feed, a story, square for a chat, or wide) and the picture is ready: the mountains in 3D, the snow seen from space, the name of the place and the dates of the data. The pictures in this post were made that way: a snowshoe hike from today with the snow along it, and three views with the snow the satellite saw up to Thursday 3 December.
 
 Load a GPX file and tap "Picture of this track": it adds the distance, the climb, the highest point and the elevation profile with the snow along the way. For Strava, a story after the tour or the group chat. The track stays on your phone.
 
@@ -34,11 +33,11 @@ Novità: condividi la mappa come immagine, con il tuo giro o la vista.
 One per slide (Advanced settings, Write alt text).
 
 ```
-Cover: New in Cima Map. Share the map as a picture. Your tour or the view, ready for Instagram, Strava or a chat. Two pictures made with the app: a run from Pennes to Campolasta with its numbers, and the Langkofel in 3D, white with snow.
+Cover: New in Cima Map. Share the map as a picture. Your tour or the view, ready for Instagram, Strava or a chat. Two pictures made with the app: a snowshoe hike with its numbers, and the Langkofel in 3D, white with snow.
 ```
 
 ```
-A picture made with the app of a run from Pennes to Campolasta in the Sarntal Alps on Sat 21 Nov 2026: the purple line in 3D over green valleys and snowy ridges, the highest point 2,438 m marked. 19.0 km, 1,605 m up, 56% on snow. An elevation profile below shows where the satellite saw snow and bare ground along the way.
+A picture made with the app of a snowshoe hike in the Sarntal Alps on Sat 5 Dec 2026: the purple line in 3D over snowy ridges, past the Großer Ifinger / Picco Ivigna, the highest point 2,173 m marked. 16.7 km, 1,258 m up, 78% on snow. An elevation profile below shows where the satellite saw snow and bare ground along the way.
 ```
 
 ```
