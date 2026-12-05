@@ -67,7 +67,7 @@ Ideas that do not belong to a series. Each is tried at least once before Christm
 | **Comparisons** | Reel or carousel | Noon on 21 June and 21 December in the same valley; a north face and the south face across from it; the snow line now and two weeks ago |
 | **How to** | Reel, phone recording | Check your mountain in 10 seconds; load a GPX file; share the view |
 | **From space** | Picture or carousel | The true-colour satellite photo; what "60 m from space" means and why clouds hide the snow |
-| **Releases** | Reel or carousel | Every version people can see: the feature shown in use, with the release notes in plain words. The share picture (`v1.1.0`) is made with the feature itself |
+| **Releases** | Reel or carousel | Every version people can see: the feature shown in use, with the release notes in plain words. The share picture (`v1.1.0`) is made with the feature itself (`share`) |
 | **Days** | Reel | The shortest day (21 Dec): where the sun does not reach |
 
 A phone screen recording of the app is a quick reel when a script does not exist yet: open the map, do the thing, end on the address. Instagram ranks it as original content.
@@ -191,6 +191,8 @@ node scripts/social.mjs sun --mode day --place dolomites       # Map trick: sun 
 node scripts/social.mjs sun --mode sunset                      # the last light on the summits; also --mode sunrise
 node scripts/social.mjs sun --mode year --place gardena        # true noon from 21 June to 21 December (reel)
 node scripts/social.mjs lifts --out social/posts/<date>-lifts  # Map trick: lifts and slopes in 3D over a few ski areas (reel)
+node scripts/social.mjs share     # the share picture's release post: pictures made by the app's own share sheet (carousel and story)
+node scripts/social.mjs share --gpx ridge.gpx --tourday       # the same, with a track picture of our own GPX file
 ```
 
 | Post | Makes | Data | Takes |
@@ -206,6 +208,7 @@ node scripts/social.mjs lifts --out social/posts/<date>-lifts  # Map trick: lift
 | `overnight` | `reel-9x16.mp4` | both GPX files, the snow of day 1, the sun and shade the app draws | 1 to 2 hours: every frame waits for the shade |
 | `sun` | `reel-9x16.mp4` | the sun and shade the app draws | 30 to 100 minutes: every frame waits for the shade |
 | `lifts` | `reel-9x16.mp4` | `areas.json` in the folder, the snow and the winter sports layer | about 40 minutes for five areas |
+| `share` | `1-cover.jpg` to `<n>-how.jpg` (3:4), `story-9x16.jpg` | the share sheet of the live site, with its data | a few minutes |
 
 Every post writes into `social/posts/<date>-<post>/` (`--out` for another folder; `track --depth` into `<date>-track-depth`, `sun` with a mode other than `day` into `<date>-sun-<mode>`). A reel also leaves `reel-end.jpg` (the last frame, the cover) and `reel-sheet.jpg` (a few frames to check). `data.json` keeps the numbers the post shows and when the data was made, so the caption can be checked against it; the pictures are not kept in git. `caption.md` is written by hand or by the session next to them and is kept, so the folder is the log of what was posted.
 
@@ -352,6 +355,13 @@ The app does not know which lifts run, so what each area's line says comes from 
 Places, each a start and an end camera in `LIFT_PLACES` in `scripts/social/posts/lifts.mjs`: `obereggen`, `meran2000`, `carezza`, `seiseralm` and `ritten` (Rittner Horn). A new one is one more line: the app builds the lifts in 3D from map zoom 13.3, which is 14.3 here, with the finer cables and the carriers from 16.3; the zoom goes towards the camera's centre, so put it on a lift's middle. Find the lifts' ends in `web/src/data/winter.json` and render `--quick` first (about 5 minutes). The camera turns straight from one bearing to the other, so write a turn across north as -15 to 10, not 345 to 10, or it swings the long way round. Where the map does not settle (the 3D lifts are built again and again), a frame is taken after 20 s anyway and the log says "map not idle after 20 s"; a few are fine, many make the render slow, and a wider, flatter camera helps (Meran 2000 at zoom 15.1 and tilt 66 never settled).
 
 Dates are the ski areas' plans and change with the snow, so check their sites on the day of the post, and say in the caption that they are the areas' own dates.
+
+### The share post
+
+The release post of the share picture uses the feature itself: it opens a view on the live site, taps the share button, picks the format and saves the picture the sheet made, so the post shows what people get. Three views (`dolomites`, `ortler` and `island`, in `VIEWS` in `scripts/social/posts/share.mjs`, `--views` picks them) give the 3:4 slides; the first view also gives the story in the sheet's Story format, whose texts already keep out of the zones Instagram covers. The cover puts two of the pictures side by side, the last slide says how. A carousel takes the shape of its first slide, so a square picture is put on a 3:4 slide rather than cut.
+
+- **The views are hashes for the 1440 × 1000 window** the posts use; the picture keeps the window's ground width. A summit label can land under the number or the legend: move the camera a little.
+- **`--gpx`** adds a track picture from "Picture of this track" as the second slide (our own tracks only, Tours), `--title` its title, `--tourday` the snow on the day of the tour when that day is in the timeline, `--hide-ends` the sheet's "Hide start and end" for a track that starts at a home, and `--no-labels` the picture without map labels when a summit name lands under its texts.
 
 ### What goes with a post
 
