@@ -109,7 +109,8 @@ export async function run({ outDir }) {
   const mid = P[Math.floor(P.length / 2)];
   const sunTimes = getTimes(new Date(at(times, L / 2)), mid[1], mid[0]);
   const sunNote = (t) => {
-    const alt = getPosition(new Date(t), mid[1], mid[0]).altitude / RAD;
+    // In degrees, as this suncalc gives it.
+    const alt = getPosition(new Date(t), mid[1], mid[0]).altitude;
     if (t > +sunTimes.sunset) return alt > -6 ? `Sunset was ${clock(sunTimes.sunset)}, dusk` : 'After dark';
     if (t < +sunTimes.sunrise) return `Sunrise ${clock(sunTimes.sunrise)}`;
     return `Sunset ${clock(sunTimes.sunset)}`;
