@@ -185,6 +185,7 @@ node scripts/social.mjs fallen    # after a storm: the stations with the most ne
 node scripts/social.mjs weekend   # Friday: snow on the ground by height, new snow to Sunday (reel and story)
 node scripts/social.mjs track --gpx ridge.gpx --kind Hike   # Tour: a flight along our own GPX track (reel)
 node scripts/social.mjs track --gpx ridge.gpx --depth       # the same, with the snow depth along the way
+node scripts/social.mjs track --gpx ridge.gpx --sun         # the same, with the sun and shade of the day (slow)
 node scripts/social.mjs overnight --gpx day1.gpx --gpx2 day2.gpx   # Tour: two days with a night at a bivouac, with sun and shade (reel)
 node scripts/social.mjs sun --mode day --place dolomites       # Map trick: sun and shade from sunrise to sunset (reel)
 node scripts/social.mjs sun --mode sunset                      # the last light on the summits; also --mode sunrise
@@ -245,8 +246,11 @@ Options:
 | `--trim M` | Metres cut from the start and the end | 400 |
 | `--seconds S` | Length of the reel | 14 |
 | `--depth` | Add the estimated snow depth (below) | off |
+| `--sun` | Add the app's sun and shade and the clock (below); needs a file with times. Seconds default to 18 | off |
 
 `--depth` adds the estimated snow depth of that day: a third number next to the height and the distance, with a thin bar under it that fills to the depth at the dot (smoothed over about 200 m, so it moves rather than jumps between the 250 m cells), the profile gets a white snow cap as thick as the snow along the way, and the end adds the deepest snow. The script reads the depth from the day's data picture on the site, as the app does for a tap, at the same points as the app's snow along the track.
+
+`--sun` adds the app's sun and shade for the time you were at each point, as in the overnight reel: a big clock at the dot from the file's times, the height and the distance next to it, and over them the sunset over a flat horizon (after it "dusk", then "After dark"). The shade goes above the snow cells in the reel's own page, and every frame waits for it, so the render takes about an hour; render `--quick` first and, in a cloud session, the full one in the background. The camera moves evenly along the way, so a long break makes the clock jump. The reel shows the times of day; `data.json` keeps the start, the end, sunrise and sunset. It goes into `<date>-track-sun`.
 
 ### The overnight reel
 
