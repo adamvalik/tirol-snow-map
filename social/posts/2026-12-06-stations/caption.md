@@ -88,3 +88,4 @@ How many of the stations measure snow depth?
 
 ## Posted
 
+- Sun 6 Dec 2026, by hand.
