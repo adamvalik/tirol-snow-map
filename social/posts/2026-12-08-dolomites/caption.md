@@ -4,7 +4,7 @@ The first post of the Place series (`docs/social.md`, Series): the camera turns 
 
 - **Format**: reel, 9:16, about 12.6 s (`reel-9x16.mp4`). Story: the reel itself
 - **Post**: Tue 8 Dec 2026 (a holiday in Italy), afternoon or evening
-- **Made with**: `node scripts/social.mjs place --place dolomites --out social/posts/2026-12-08-dolomites`, Tue 8 Dec, from the stations of 06:48 and the snow from space of Sun 6 Dec (Sentinel-2): 20 cm at Sellajoch / Passo Sella (2,110 m), 19 cm at Fermeda Hütte / Rifugio Fermeda (2,090 m), below the Geisler. Both unchanged in 72 hours (`data.json`).
+- **Made with**: `node scripts/social.mjs place --place dolomites --out social/posts/2026-12-08-dolomites`, Tue 8 Dec, from the stations of 06:48 and the snow from space of Sun 6 Dec (Sentinel-2): 20 cm at Sellajoch / Passo Sella (2,110 m), 19 cm at Fermeda Hütte / Rifugio Fermeda (2,090 m), below the Geisler. Sellajoch unchanged in 72 hours, Fermeda 1 cm more (`data.json`).
 
 ## Caption
 
