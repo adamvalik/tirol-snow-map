@@ -1,0 +1,44 @@
+{
+ "site": "https://cimamap.com/",
+ "place": "dolomites",
+ "stationsGeneratedAt": "2026-12-08T05:48:43.306Z",
+ "stationsAsOf": "Tue 8 Dec, 06:48",
+ "coverDay": "2026-12-06",
+ "stops": [
+  {
+   "key": "sella",
+   "name": "Sella",
+   "names": "Sellagruppe – Gruppo del Sella – Sella group",
+   "peak": [
+    "Piz Boè",
+    3152
+   ],
+   "station": {
+    "name": "Sellajoch / Passo Sella",
+    "elevation": 2110,
+    "cm": 20,
+    "change72hCm": 0,
+    "observedAt": "2026-12-08T05:00:00.000Z",
+    "km": 3.7
+   }
+  },
+  {
+   "key": "geisler",
+   "name": "Geisler",
+   "names": "Geislergruppe – Odle – Odle group",
+   "peak": [
+    "Sass Rigais",
+    3025
+   ],
+   "station": {
+    "name": "Fermeda Hütte / Rifugio Fermeda",
+    "elevation": 2090,
+    "cm": 19,
+    "change72hCm": 1,
+    "observedAt": "2026-12-08T04:00:00.000Z",
+    "km": 2
+   }
+  }
+ ],
+ "seconds": 12.7
+}
