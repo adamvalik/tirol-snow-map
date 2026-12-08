@@ -48,7 +48,7 @@ Recurring posts with the same look each time, so people recognise them and come 
 | **Storm** | When the 3-day forecast has 20 cm or more somewhere | Reel, picture, reel | 1. The forecast building up, as soon as the storm is in the forecast. 2. What fell at the stations, the evening or morning after. 3. Before and after from space, on the first clear day | `storm`, `fallen`; the third by hand |
 | **Map trick** | Once a week | Reel | One thing the map does, shown in use. Ends on "Try it: cimamap.com" | A phone recording |
 | **Tour** | Every two weeks | Reel or carousel | One of our own GPX tracks on the terrain, with its numbers and the snow along it (see Tours) | `track`; two days with a night at a bivouac, `overnight` |
-| **Place** | Once a week | Reel | One mountain group or valley with today's snow, its name in German, Italian and English, location tag on | By hand or a phone recording |
+| **Place** | Once a week | Reel | One mountain group or valley with today's snow, its name in German, Italian and English, location tag on | `place` |
 
 Script names are posts of `scripts/social.mjs` (Making a post). The rest of the week is filled with one-off posts.
 
@@ -191,6 +191,8 @@ node scripts/social.mjs sun --mode day --place dolomites       # Map trick: sun 
 node scripts/social.mjs sun --mode sunset                      # the last light on the summits; also --mode sunrise
 node scripts/social.mjs sun --mode year --place gardena        # true noon from 21 June to 21 December (reel)
 node scripts/social.mjs lifts --out social/posts/<date>-lifts  # Map trick: lifts and slopes in 3D over a few ski areas (reel)
+node scripts/social.mjs place --place dolomites               # Place: a turn around each mountain group, with the snow now (reel)
+node scripts/social.mjs place --place sella --turn 360        # a full orbit around one group
 node scripts/social.mjs share     # the share picture's release post: pictures made by the app's own share sheet (carousel and story)
 node scripts/social.mjs share --gpx ridge.gpx --tourday       # the same, with a track picture of our own GPX file
 ```
@@ -208,9 +210,10 @@ node scripts/social.mjs share --gpx ridge.gpx --tourday       # the same, with a
 | `overnight` | `reel-9x16.mp4` | both GPX files, the snow of day 1, the sun and shade the app draws | 1 to 2 hours: every frame waits for the shade |
 | `sun` | `reel-9x16.mp4` | the sun and shade the app draws | 30 to 100 minutes: every frame waits for the shade |
 | `lifts` | `reel-9x16.mp4` | `areas.json` in the folder, the snow and the winter sports layer | about 40 minutes for five areas |
+| `place` | `reel-9x16.mp4` | `stations.json`, the snow from space (`snow.json`) | about 15 minutes for two stops |
 | `share` | `1-cover.jpg` to `<n>-how.jpg` (3:4), `story-9x16.jpg` | the share sheet of the live site, with its data | a few minutes |
 
-Every post writes into `social/posts/<date>-<post>/` (`--out` for another folder; `track --depth` into `<date>-track-depth`, `sun` with a mode other than `day` into `<date>-sun-<mode>`). A reel also leaves `reel-end.jpg` (the last frame, the cover) and `reel-sheet.jpg` (a few frames to check). `data.json` keeps the numbers the post shows and when the data was made, so the caption can be checked against it; the pictures are not kept in git. `caption.md` is written by hand or by the session next to them and is kept, so the folder is the log of what was posted.
+Every post writes into `social/posts/<date>-<post>/` (`--out` for another folder; `track --depth` into `<date>-track-depth`, `place` into `<date>-place-<place>`, `sun` with a mode other than `day` into `<date>-sun-<mode>`). A reel also leaves `reel-end.jpg` (the last frame, the cover) and `reel-sheet.jpg` (a few frames to check). `data.json` keeps the numbers the post shows and when the data was made, so the caption can be checked against it; the pictures are not kept in git. `caption.md` is written by hand or by the session next to them and is kept, so the folder is the log of what was posted.
 
 Options for every post:
 
@@ -355,6 +358,16 @@ The app does not know which lifts run, so what each area's line says comes from 
 Places, each a start and an end camera in `LIFT_PLACES` in `scripts/social/posts/lifts.mjs`: `obereggen`, `meran2000`, `carezza`, `seiseralm` and `ritten` (Rittner Horn). A new one is one more line: the app builds the lifts in 3D from map zoom 13.3, which is 14.3 here, with the finer cables and the carriers from 16.3; the zoom goes towards the camera's centre, so put it on a lift's middle. Find the lifts' ends in `web/src/data/winter.json` and render `--quick` first (about 5 minutes). The camera turns straight from one bearing to the other, so write a turn across north as -15 to 10, not 345 to 10, or it swings the long way round. Where the map does not settle (the 3D lifts are built again and again), a frame is taken after 20 s anyway and the log says "map not idle after 20 s"; a few are fine, many make the render slow, and a wider, flatter camera helps (Meran 2000 at zoom 15.1 and tilt 66 never settled).
 
 Dates are the ski areas' plans and change with the snow, so check their sites on the day of the post, and say in the caption that they are the areas' own dates.
+
+### The place reel
+
+The place reel is the Place series, and the orbit around a summit: the camera turns around one or more stops of a place, a mountain group, a summit or a valley, on the snow the satellite saw last (the white `snow` layer), with the hillshade, the land cover and the summit names. Each stop gets about 5 s: its names in German, Italian and English, its highest summit, and the snow at the nearest station with a reading of the last day (within 8 km). The last stop holds 2.6 s longer on "Your mountain, with the snow now" and the address.
+
+- **The turn** goes around a point at a fixed zoom and tilt, so the terrain does not pop (How a flight works), and the point sits in the open band between the title and the text, not in the middle of the frame.
+- **No snow line and no average**: one station is one measured number at its height, said with its name. The station can be far from the summit's own snow, so the line says "the nearest station".
+- **`--turn 360`** is a full orbit, the idea of an orbit around a summit; with one stop, give it `--seconds 10` or more so it does not spin.
+
+Places (`--place`) and their stops are in `PLACES` and `STOPS` in `scripts/social/posts/place.mjs`: `dolomites` (the Sella, then the Geisler), `sella` and `geisler`. A new stop is one more entry in `STOPS`: the names, the highest summit and its height, the point to turn around, the zoom, the starting bearing, the tilt and how far it turns. The bearing is where the camera looks, so a turn from 150 to 210 goes round the north side looking south. Keep the zoom at 13.4 or more for the summits' detail, and render `--quick` first (about 3 minutes, `reel-sheet.jpg` has the start, the middle and the end of each stop).
 
 ### The share post
 
