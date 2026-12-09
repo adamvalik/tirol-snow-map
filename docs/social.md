@@ -21,7 +21,7 @@ The account does two jobs at once:
 - **It answers the question the app answers**: where is the snow in South Tyrol, and where will it be? With the app's own data on the real terrain, never stock photos or generated landscapes. A dated map of what the satellite saw, what about 330 stations measured and what the forecast says is rarer and more useful than a photo from one slope.
 - **It shows the app.** Reels of what the map can do (sun and shade, lifts in 3D, a tour on the terrain, the timeline) make people want to try it themselves. These posts are for views and curiosity, and every one ends on cimamap.com.
 
-Being right matters more than being loud. A viral snow map that turns out wrong costs the trust the app lives on. Posts say "forecast" and give the time it is for, and use "up to" only for the most anywhere in the area.
+Being right matters more than being loud. A viral snow map that turns out wrong costs the trust the app lives on. Posts say "forecast" and give the time it is for. A headline is never the extreme: it says where the snow falls and a typical amount there ("30 to 40 cm on the main ridge by Friday"). The most anywhere, if it is said at all, goes in the caption with its place and height, as "up to" (Dec 9: the first storm reel said up to 71 cm, and the stations measured up to 37 cm).
 
 ## Until Christmas: try everything
 
@@ -112,7 +112,7 @@ From Instagram's own statements (Adam Mosseri) and the larger studies of 2026. T
 
 ## How it sounds
 
-- Plain, short, calm English. A first line that says what the picture shows ("Up to 65 cm of new snow by Friday").
+- Plain, short, calm English. A first line that says what the picture shows ("30 to 40 cm of new snow on the main ridge by Friday").
 - The place names people search: South Tyrol, Südtirol, Alto Adige, and the valley or group (Vinschgau, Dolomites, Ötztal Alps).
 - One line in German and one in Italian at the end, for the people who live there.
 - At most one emoji, three to five hashtags.
