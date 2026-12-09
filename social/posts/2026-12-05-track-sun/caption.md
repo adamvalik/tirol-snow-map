@@ -55,4 +55,4 @@ Your GPX on the snow
 
 ## Posted
 
-- Tue 8 Dec 2026, evening: posted by mistake instead of scheduled for Wed 9 Dec.
+- Wed 9 Dec 2026, by hand instead of scheduled.
