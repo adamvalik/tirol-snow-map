@@ -1,0 +1,29 @@
+{
+  "site": "https://cimamap.com/",
+  "forecastGeneratedAt": "2026-12-10T18:44:05.688Z",
+  "peakCm": 95,
+  "until": "2026-12-13T19:00:00.000Z",
+  "firstFrame": 0,
+  "typical": {
+    "text": "20 to 30 cm",
+    "low": 20,
+    "high": 30,
+    "median": 25,
+    "aboveM": 2000,
+    "where": "Upper Ahr Valley, Zillertal Alps South and Durreck Range",
+    "regions": [
+      "Upper Ahr Valley",
+      "Zillertal Alps South",
+      "Durreck Range"
+    ],
+    "cells": 900
+  },
+  "most": {
+    "cm": 39,
+    "region": "Upper Ahr Valley",
+    "local": "Hinteres Ahrntal / Alta Valle Aurina",
+    "elevation": 2920,
+    "lon": 12.23,
+    "lat": 47.075
+  }
+}
