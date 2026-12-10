@@ -142,7 +142,7 @@ Open-Meteo forecast (on click) -------------------------------------------------
 | `scripts/share-mockups.mjs` | Renders the share picture mock-ups in `docs/design/share-snapshot/` |
 | `scripts/search.mjs` | The noindex tag, `robots.txt` and `sitemap.xml` for an indexed build (used by `vite.config.ts`, see Deployment) |
 | `scripts/social.mjs`, `scripts/social/` | Renders Instagram posts from the live site into `social/posts/`: one file per post in `scripts/social/posts/`, a new post is a new file there, and what they share in `scripts/social/core.mjs` (see `docs/social.md`, The posts) |
-| `social/` | One folder per Instagram post, with its caption; the rendered pictures are not in git |
+| `social/` | One folder per Instagram post, with its caption; the rendered pictures are not in git; `social/music/` holds the tracks for reels, with their licences |
 | `scripts/instagram.mjs`, `scripts/social/publish.mjs` | Publishes a post through the Instagram API once the owner approves it, run by `.github/workflows/social-*.yml` (see `docs/social.md`, Publishing through the API) |
 | `.github/` | Workflows, issue forms (bug, idea, release checklist) and the pull request template |
 | `docs/` | Index and how work is tracked (`docs/README.md`), release plan, roadmap, design notes (`docs/design/`), spike reports (`docs/spikes/`) and the initial plan |

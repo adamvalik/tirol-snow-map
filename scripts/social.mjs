@@ -1,6 +1,7 @@
 // Instagram posts rendered from the live map (docs/social.md). Not part of the app.
 //
 //   node scripts/social.mjs <post> [--site https://cimamap.com/] [--out social/posts/<date>-<post>] [--quick]
+//                               [--music social/music/<track>.mp3 [--music-start <s>]]
 //
 // One file per post in scripts/social/posts/, named after it (storm.mjs is `storm`); what it
 // makes and its options are at the top of the file. What the posts share is in
@@ -18,6 +19,7 @@
 import { mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { arg, start, stop, today } from './social/core.mjs';
+import { addMusic } from './social/music.mjs';
 
 // Each post file exports `usage` (its name and options), `run({ outDir })`, and if it needs them
 // `needs` (options it cannot do without) and `variant()` (a suffix for the default folder).
@@ -28,7 +30,7 @@ const names = (await readdir(dir)).filter((f) => f.endsWith('.mjs')).map((f) => 
 const POST = process.argv[2];
 if (!names.includes(POST)) {
   const posts = await Promise.all(names.map(load));
-  console.error(['usage: node scripts/social.mjs <post> [--site URL] [--out DIR] [--quick]', ...posts.map((p) => `  ${p.usage}`)].join('\n'));
+  console.error(['usage: node scripts/social.mjs <post> [--site URL] [--out DIR] [--quick] [--music FILE [--music-start S]]', ...posts.map((p) => `  ${p.usage}`)].join('\n'));
   process.exit(2);
 }
 const post = await load(POST);
@@ -42,3 +44,5 @@ await mkdir(outDir, { recursive: true });
 await start();
 await post.run({ outDir });
 await stop();
+// A track under the reel, for reels that go out through the API (scripts/social/music.mjs).
+if (arg('music')) addMusic(outDir, arg('music'), Number(arg('music-start', '0')));
