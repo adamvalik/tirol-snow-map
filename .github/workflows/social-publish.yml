@@ -1,0 +1,82 @@
+# Instagram, step 2 of 2: publishes a post once the owner approves it (docs/social.md, "Publishing
+# through the API").
+#
+# Started by hand or from a session with the post's folder, like 2026-12-10-storm, whose caption.md
+# on dev has a "## Publish" section. Job `check` writes what would go out into the run's summary.
+# Job `publish` runs in the `instagram` environment, which waits for the owner to approve it
+# (Review deployments); nothing reaches Instagram before that, whoever started the run. It then
+# waits for the planned time, makes sure the site serves the files, publishes and records the post
+# in its caption.md on dev.
+#
+# One-time setup (the owner): repository secrets IG_ACCESS_TOKEN and IG_USER_ID; environment
+# `instagram` with the owner as required reviewer (Settings → Environments).
+name: 'Instagram: publish a post'
+
+on:
+  workflow_dispatch:
+    inputs:
+      post:
+        description: The post's folder in social/posts/ on dev, like 2026-12-10-storm
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instagram-publish
+  cancel-in-progress: false
+
+env:
+  POST: ${{ inputs.post }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: dev
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: What would go out
+        run: node scripts/instagram.mjs check "$POST"
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    # The planned time may be up to 5 hours after the approval.
+    timeout-minutes: 360
+    environment: instagram
+    permissions:
+      contents: write # record the post on dev
+      actions: write # start a deploy when the site does not serve the files yet
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: dev
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Publish
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/instagram.mjs publish "$POST"
+      # If this fails after the post went out, a new run finds the post by its caption and only
+      # records it.
+      - name: Record it on dev
+        run: |
+          git diff --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898299+github-actions[bot]@users.noreply.github.com'
+          git commit -am "chore(social): record the $POST post as posted" -m "Refs #115"
+          for i in 1 2 3 4; do
+            git push origin HEAD:dev && exit 0
+            sleep $((i * 5)); git pull --rebase origin dev
+          done
+          exit 1

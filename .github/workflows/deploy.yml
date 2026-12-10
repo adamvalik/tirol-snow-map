@@ -242,6 +242,15 @@ jobs:
         id: dev_built
         if: steps.dev.outputs.exists == 'true'
         run: '[ -d dist/dev ] && echo "commit=$(git -C dev-src rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT" || true'
+      # The pictures and videos of Instagram posts, at social/<folder>/: Instagram fetches what it
+      # publishes from a public address (scripts/instagram.mjs). The social-media branch holds the
+      # last weeks' posts; .github/workflows/social-render.yml writes it.
+      - name: Add the Instagram media
+        run: |
+          if git fetch --depth 1 origin social-media 2>/dev/null; then
+            mkdir -p dist/social && git archive FETCH_HEAD | tar -x -C dist/social
+            echo "Instagram media: $(find dist/social -mindepth 1 -maxdepth 1 -type d | wc -l) posts"
+          fi
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

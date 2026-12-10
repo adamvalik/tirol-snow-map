@@ -1,0 +1,119 @@
+# Instagram, step 1 of 2: renders a post from the live map (docs/social.md, "Publishing through the API").
+#
+# Started by hand or from a session: Actions → "Instagram: render a post" → Run workflow, on dev.
+# Refreshes the data first when the live site's is older than max_age_hours, so a post never shows
+# old snow. Then runs scripts/social.mjs, puts the pictures and videos on the social-media branch
+# (the site serves them at social/<folder>/ from the next deploy) and keeps them as an artifact.
+# The caption is written in a session into the post's caption.md on dev; "Instagram: publish a post"
+# then publishes it once the owner approves.
+name: 'Instagram: render a post'
+
+on:
+  workflow_dispatch:
+    inputs:
+      post:
+        description: The post to render, a file in scripts/social/posts/ without .mjs (storm, fallen, weekend, …)
+        required: true
+      options:
+        description: Its options, as for scripts/social.mjs (for example --region Vinschgau)
+        default: ''
+      max_age_hours:
+        description: Refresh the data first when the live site's is older than this
+        default: '2'
+
+permissions:
+  contents: write # the social-media branch
+  actions: write # start "Update data and deploy" when the data is old
+
+concurrency:
+  group: social-render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    # Pinned like deploy.yml: Playwright 1.56 cannot install its browser on ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      POST: ${{ inputs.post }}
+      OPTIONS: ${{ inputs.options }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Make sure the data is fresh
+        run: node scripts/instagram.mjs fresh --max-age-hours "${{ inputs.max_age_hours }}"
+
+      - name: Install Chromium and ffmpeg
+        run: |
+          npx playwright install --with-deps chromium
+          command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+
+      # The script names the folder (<date>-<post>, with a variant for some posts); the newest folder
+      # after the run is the one it wrote.
+      - name: Render
+        id: render
+        run: |
+          read -ra opts <<< "$OPTIONS"
+          touch "$RUNNER_TEMP/start"
+          node scripts/social.mjs "$POST" "${opts[@]}"
+          folder=$(find social/posts -mindepth 1 -maxdepth 1 -type d -newer "$RUNNER_TEMP/start" -printf '%T@ %f\n' | sort -n | tail -1 | cut -d' ' -f2)
+          [ -n "$folder" ] || { echo "::error::The script wrote no folder"; exit 1; }
+          echo "folder=$folder" >> "$GITHUB_OUTPUT"
+          ls -l "social/posts/$folder"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.render.outputs.folder }}
+          path: social/posts/${{ steps.render.outputs.folder }}
+          retention-days: 30
+
+      # One commit with no history, so old videos do not pile up in the repository: the posts of the
+      # last 45 days and this one. A newer render of the same folder replaces the older one.
+      - name: Put the files on the social-media branch
+        env:
+          FOLDER: ${{ steps.render.outputs.folder }}
+        run: |
+          tree="$RUNNER_TEMP/media"
+          mkdir -p "$tree"
+          if git fetch --depth 1 origin social-media 2>/dev/null; then git archive FETCH_HEAD | tar -x -C "$tree"; fi
+          cutoff=$(date -u -d '45 days ago' +%F)
+          for d in "$tree"/*/; do
+            [ -d "$d" ] || continue
+            day=$(basename "$d" | cut -c1-10)
+            if [[ "$day" < "$cutoff" ]]; then rm -rf "$d"; fi
+          done
+          rm -rf "${tree:?}/$FOLDER" && mkdir "$tree/$FOLDER"
+          find "social/posts/$FOLDER" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' -o -name '*.mp4' \) -exec cp {} "$tree/$FOLDER/" \;
+          export GIT_INDEX_FILE="$RUNNER_TEMP/media-index"
+          git --git-dir="$PWD/.git" --work-tree="$tree" -C "$tree" add -A
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898299+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$(git write-tree)" -m "chore(social): media for $FOLDER")
+          git push -f origin "$commit:refs/heads/social-media"
+
+      - name: Summary
+        env:
+          FOLDER: ${{ steps.render.outputs.folder }}
+        run: |
+          {
+            echo "### $FOLDER"
+            echo
+            echo "Rendered with \`node scripts/social.mjs $POST $OPTIONS\`. Files (also as the artifact of this run):"
+            echo
+            for f in $(cd "social/posts/$FOLDER" && ls); do
+              url="https://raw.githubusercontent.com/$GH_REPO/social-media/$FOLDER/$f"
+              case "$f" in
+                *.jpg|*.jpeg) echo "<img src=\"$url\" width=\"270\" alt=\"$f\">" ;;
+                *.mp4) echo "- [$f]($url)" ;;
+                *) echo "- $f" ;;
+              esac
+            done
+            echo
+            echo "Next: write \`social/posts/$FOLDER/caption.md\` on dev with a \"## Publish\" section, then run \"Instagram: publish a post\" with $FOLDER."
+          } >> "$GITHUB_STEP_SUMMARY"

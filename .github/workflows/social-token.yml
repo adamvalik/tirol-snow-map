@@ -1,0 +1,56 @@
+# Keeps the Instagram token alive (docs/social.md, "Publishing through the API"). A token lasts 60
+# days; every Monday this swaps it for a new one and stores it as the secret IG_ACCESS_TOKEN. When it
+# fails, it opens an issue, as there are still weeks left to fix it by hand.
+#
+# Setup (the owner): the repository secret SECRETS_TOKEN, a fine-grained personal access token for
+# this repository with "Secrets: read and write". The workflow's own token cannot write secrets.
+name: 'Instagram: refresh the token'
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: New token
+        id: token
+        run: |
+          if [ -z "$IG_ACCESS_TOKEN" ]; then echo "::notice::No IG_ACCESS_TOKEN yet; nothing to refresh."; exit 0; fi
+          TOKEN_FILE="$RUNNER_TEMP/token" node scripts/instagram.mjs refresh-token
+          echo "new=true" >> "$GITHUB_OUTPUT"
+      - name: Store it
+        if: steps.token.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SECRETS_TOKEN }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::error::SECRETS_TOKEN is not set, so the new token cannot be stored"; exit 1; }
+          gh secret set IG_ACCESS_TOKEN --repo "${{ github.repository }}" < "$RUNNER_TEMP/token"
+          rm -f "$RUNNER_TEMP/token"
+      - name: Open an issue when it failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Instagram token could not be refreshed"
+          if [ -n "$(gh issue list -R "$REPO" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')" ]; then exit 0; fi
+          gh issue create -R "$REPO" --title "$title" --milestone Growth --label chore \
+            --body "The weekly refresh failed: $RUN_URL. The token lasts 60 days from its last refresh, so publishing stops when it runs out. Run *Instagram: refresh the token* again once fixed, or make a new token (docs/social.md, Publishing through the API) and store it as IG_ACCESS_TOKEN." \
+            || gh issue create -R "$REPO" --title "$title" --body "The weekly refresh failed: $RUN_URL."
