@@ -2,9 +2,9 @@
 
 The first post of the storm: the forecast new snow building up over South Tyrol on the terrain, from Thursday to Sunday evening. The headline is the typical amount where most of it falls (20 to 30 cm above 2,000 m in the Ahrntal, the southern Zillertal Alps and the Durreck group), not the most anywhere (`docs/social.md`, The idea).
 
-- **Format**: reel, 9:16, 13.9 s (`reel-9x16.mp4`). Story: `story-9x16.jpg`. `cover-4x5.jpg` is the same as a feed picture, if a picture is wanted instead
+- **Format**: reel, 9:16, 13.9 s (`reel-9x16.mp4`, also in `~/Desktop/cima-2026-12-10-storm/` on the Mac). Story: `story-9x16.jpg`. `cover-4x5.jpg` is the same as a feed picture, if a picture is wanted instead
 - **Post**: Thu 10 Dec 2026, evening
-- **Made with**: `node scripts/social.mjs storm --out social/posts/2026-12-10-storm`, Thu 10 Dec, about 20:00, from the forecast fetched at 19:44: typically 20 to 30 cm above 2,000 m (median 25 cm, 900 forecast cells) in Upper Ahr Valley, Zillertal Alps South and Durreck Range by Sun 13 Dec, 20:00; up to 39 cm in the upper Ahrntal (Hinteres Ahrntal) at 2,920 m (`data.json`)
+- **Made with**: `node scripts/social.mjs storm --out social/posts/2026-12-10-storm`, Thu 10 Dec, about 20:00, from the forecast fetched at 19:44: typically 20 to 30 cm above 2,000 m (median 25 cm, 900 forecast cells) in Upper Ahr Valley, Zillertal Alps South and Durreck Range by Sun 13 Dec, 20:00; up to 41 cm in the upper Ahrntal (Hinteres Ahrntal) at 2,920 m (`data.json`). Re-rendered with the names of five towns on the map (Bozen, Meran, Brixen, Bruneck, Sterzing)
 
 ## Caption
 
