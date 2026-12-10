@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { musicFilter } from '../../scripts/social/music.mjs';
 import { localTime, mediaUrl, parsePost, recordPosted } from '../../scripts/social/publish.mjs';
 
 const post = (publish: string, extra = '') => `# Storm forecast, 10 Dec
@@ -33,6 +34,7 @@ describe('reading a post for the Instagram API', () => {
   it('reads a reel with its caption, cover and time', () => {
     const p = parsePost(post('{ "type": "reel", "files": ["reel-9x16.mp4"], "cover": "cover-4x5.jpg", "at": "2026-12-10T18:30+01:00" }'));
     expect(p.plan.type).toBe('reel');
+    expect(parsePost(post('{ "type": "reel", "files": ["reel-9x16.mp4"], "audio": "Cima Map – first snow" }')).plan.audio).toBe('Cima Map – first snow');
     expect(p.caption).toBe('Up to 40 cm of new snow by Friday.\n\nNot for avalanche decisions: check avalanche.report.');
     expect(p.altText).toEqual({});
     expect(p.posted).toBe(false);
@@ -55,6 +57,7 @@ describe('reading a post for the Instagram API', () => {
     expect(() => parsePost(post('{ "type": "picture", "files": ["a.jpg"], "at": "2026-12-10 18:30" }'))).toThrow(/offset/);
     expect(() => parsePost(post('{ "type": "story", "files": ["a.jpg"] }'))).toThrow(/no caption/);
     expect(() => parsePost(post('{ "type": "picture", "files": ["a.jpg"], "cover": "c.jpg" }'))).toThrow(/only for a reel/);
+    expect(() => parsePost(post('{ "type": "picture", "files": ["a.jpg"], "audio": "Cima Map" }'))).toThrow(/only for a reel/);
   });
 
   it('knows a post that went out through the API', () => {
@@ -77,5 +80,9 @@ describe('reading a post for the Instagram API', () => {
     expect(recordPosted(withPosted, { date, permalink: 'https://www.instagram.com/reel/x/', id: '9' })).toBe(
       `# P\n\n## Posted\n\n- Earlier.\n${line}\n\n## Story\n\nText\n`,
     );
+  });
+
+  it('fades the music out over the last two seconds of the reel', () => {
+    expect(musicFilter(11.4)).toBe('afade=t=in:d=0.5,afade=t=out:st=9.40:d=2,loudnorm=I=-16:TP=-1.5:LRA=11');
   });
 });

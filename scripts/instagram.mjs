@@ -138,7 +138,7 @@ async function createContainer({ plan, caption, altText }, urlOf) {
   };
   if (plan.type === 'picture') return one(plan.files[0], { caption, ...(altText[plan.files[0]] ? { alt_text: altText[plan.files[0]] } : {}) });
   if (plan.type === 'reel') {
-    return one(plan.files[0], { media_type: 'REELS', caption, share_to_feed: 'true', ...(plan.cover ? { cover_url: urlOf(plan.cover) } : {}) });
+    return one(plan.files[0], { media_type: 'REELS', caption, share_to_feed: 'true', ...(plan.cover ? { cover_url: urlOf(plan.cover) } : {}), ...(plan.audio ? { audio_name: plan.audio } : {}) });
   }
   if (plan.type === 'story') return one(plan.files[0], { media_type: 'STORIES' });
   const children = [];

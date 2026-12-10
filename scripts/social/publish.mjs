@@ -13,6 +13,8 @@
 // - type: "picture", "carousel" (2 to 10 files), "reel" or "story" (one picture or one video).
 // - files: in the folder of the post, in the order they are shown. Pictures JPEG, videos MP4.
 // - cover (reels only, optional): a JPEG in the folder, shown before the reel plays.
+// - audio (reels only, optional): the name the reel's own sound gets on Instagram, like
+//   "Cima Map – first snow", instead of "Original audio". Instagram lets it be set once.
 // - at (optional): when it goes out, an ISO time with its offset. Without it, as soon as approved.
 // The caption is the first code block under "## Caption" (stories have none); the alt text is the
 // code blocks under "## Alt text", one per picture in the order of `files`.
@@ -64,6 +66,9 @@ export function parsePost(markdown) {
   if (plan.type === 'carousel' && (plan.files.length < 2 || plan.files.length > 10)) throw new Error('a carousel has 2 to 10 files');
   if (plan.cover !== undefined && (plan.type !== 'reel' || !IMAGE.test(plan.cover) || plan.cover.includes('/'))) {
     throw new Error('cover is a .jpg in the folder, and only for a reel');
+  }
+  if (plan.audio !== undefined && (plan.type !== 'reel' || typeof plan.audio !== 'string' || !plan.audio.trim())) {
+    throw new Error('audio is a name for the sound, and only for a reel');
   }
   if (plan.at !== undefined && (typeof plan.at !== 'string' || !/(Z|[+-]\d\d:?\d\d)$/.test(plan.at) || Number.isNaN(Date.parse(plan.at)))) {
     throw new Error(`at should be an ISO time with its offset, like 2026-12-10T18:30+01:00, not ${plan.at}`);

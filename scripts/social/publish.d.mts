@@ -3,6 +3,7 @@ export interface PublishPlan {
   type: 'picture' | 'carousel' | 'reel' | 'story';
   files: string[];
   cover?: string;
+  audio?: string;
   at?: string;
 }
 export interface ParsedPost {

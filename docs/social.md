@@ -403,7 +403,13 @@ The account moves in three steps. Each needs the one before to have run without 
 2. **Approved, then automatic.** A workflow renders the post from fresh data, a session writes its caption, and the post goes out at its planned time once the owner approves it in GitHub (below).
 3. **Automatic.** The workflow posts on its own when the data says so, for example when the forecast has more than 30 cm in 72 hours, and only when `status.json` reports every step healthy. A wrong map in public costs more than a missed post.
 
-Music cannot be added through the API: a reel that needs a sound from Instagram's library stays by hand. A reel with its sound already in the video file can go through the API.
+### Music
+
+The API cannot add a sound from Instagram's library, but it keeps the sound in the video file. So a reel with a calm track goes through the API with the track mixed in, and a reel that wants a trending sound stays by hand, since a library sound cannot be added to a reel once it is posted.
+
+- `node scripts/social.mjs <post> --music social/music/<track>.mp3 [--music-start <s>]` mixes the track under the reel (`scripts/social/music.mjs`): it starts at `--music-start` seconds of the track, fades in and out, and is levelled to about -16 LUFS. The silent reel stays as `reel-9x16-silent.mp4` for posting by hand. The render workflow takes the same options.
+- The tracks live in `social/music/`, each with its source and licence in its README: only music we may use on Instagram (Meta's Sound Collection, Pixabay Music and the like), never a popular song, which gets the reel muted.
+- The reel's sound shows as "Original audio" unless the post's `audio` names it (`## Publish`, below), like `Cima Map – first snow`. A track that asks for credit gets it in the caption.
 
 ## Publishing through the API
 
@@ -420,7 +426,7 @@ Step 2 uses the Instagram API with Instagram Login (Meta's [content publishing](
    ```
    ````
 
-   `type` is `picture`, `carousel` (2 to 10 files), `reel` or `story`; `files` are in the post's folder, in the order shown, pictures JPEG and videos MP4; `cover` is only for reels; `at` is the planned time with its offset, at most five hours after the approval (left out: as soon as approved). The caption is the first code block under `## Caption` (stories have none), the alt text the code blocks under `## Alt text`, one per picture. `scripts/social/publish.mjs` checks all of it before anything goes out.
+   `type` is `picture`, `carousel` (2 to 10 files), `reel` or `story`; `files` are in the post's folder, in the order shown, pictures JPEG and videos MP4; `cover` (a JPEG) and `audio` (the name of the reel's sound) are only for reels; `at` is the planned time with its offset, at most five hours after the approval (left out: as soon as approved). The caption is the first code block under `## Caption` (stories have none), the alt text the code blocks under `## Alt text`, one per picture. `scripts/social/publish.mjs` checks all of it before anything goes out.
 3. **Approve.** Actions, *Instagram: publish a post* (`.github/workflows/social-publish.yml`), with the folder name. Its first job shows what would go out: the pictures, the caption and the time. The second runs in the `instagram` environment and waits until the owner approves it (*Review deployments*). Nothing reaches Instagram before that, whoever started the run, and a session never approves.
 4. **Publish.** After the approval, the job waits for the planned time, makes sure the site serves the files (the site serves the `social-media` branch at `cimamap.com/social/<folder>/`, and the job starts a deploy when it does not yet), checks the account's daily limit (`content_publishing_limit`), publishes, and adds the post's link under `## Posted` in its `caption.md` on `dev`, so `social/posts/` stays the log. If a run fails after the post went out, the next run finds it by its caption and only records it.
 
