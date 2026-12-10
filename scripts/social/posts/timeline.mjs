@@ -127,7 +127,8 @@ export async function run({ outDir }) {
   // The first day, the deepest, the last, and the end.
   const at = (k) => Math.round((30 / FPS) * (span.slice(0, k).reduce((a, b) => a + b, 0) + span[k] / 2));
   const top_k = days.indexOf(top);
-  const pick = [at(0), at(top_k), at(Math.floor(days.length * 0.6)), at(days.length - 1), Math.round(30 * seconds) - 10];
+  // Without repeats: the deepest day can be the first, and a repeated frame leaves a black tile.
+  const pick = [...new Set([at(0), at(top_k), at(Math.floor(days.length * 0.6)), at(days.length - 1), Math.round(30 * seconds) - 10])].sort((a, b) => a - b);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', reel, '-vf', `select='${pick.map((x) => `eq(n\\,${x})`).join('+')}',scale=300:-1,tile=${pick.length}x1`, '-frames:v', '1', '-vsync', 'vfr', path.join(outDir, 'reel-sheet.jpg')]);
   await rm(tmp, { recursive: true, force: true });
   await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({
