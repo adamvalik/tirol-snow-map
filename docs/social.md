@@ -45,7 +45,7 @@ Recurring posts with the same look each time, so people recognise them and come 
 | Series | When | Format | What | Script |
 | --- | --- | --- | --- | --- |
 | **Weekend snow** | Every Friday, about 17:00 | Reel | Snow now, the forecast to Sunday, the snow line; three numbers that matter | `weekend` |
-| **Storm** | When the 3-day forecast has 20 cm or more somewhere | Reel, picture, reel | 1. The forecast building up, as soon as the storm is in the forecast. 2. What fell at the stations, the evening or morning after. 3. Before and after from space, on the first clear day | `storm`, `fallen`; the third by hand |
+| **Storm** | When the 3-day forecast has 20 cm or more somewhere | Reel, picture, reel | 1. The forecast building up, as soon as the storm is in the forecast. 2. What fell at the stations, the evening or morning after. 3. Before and after from space, on the first clear day | `storm`, `fallen`, `fromspace` |
 | **Map trick** | Once a week | Reel | One thing the map does, shown in use. Ends on "Try it: cimamap.com" | A phone recording |
 | **Tour** | Every two weeks | Reel or carousel | One of our own GPX tracks on the terrain, with its numbers and the snow along it (see Tours) | `track`; two days with a night at a bivouac, `overnight` |
 | **Place** | Once a week | Reel | One mountain group or valley with today's snow, its name in German, Italian and English, location tag on | `place` |
@@ -196,6 +196,10 @@ node scripts/social.mjs lifts --out social/posts/<date>-lifts  # Map trick: lift
 node scripts/social.mjs place --place dolomites               # Place: a turn around each mountain group, with the snow now (reel)
 node scripts/social.mjs place --place sella --turn 360        # a full orbit around one group
 node scripts/social.mjs timeline                              # Map trick: the days of the timeline, with the snow at 2,000 m (reel)
+node scripts/social.mjs fromspace                             # Storm, part 3: before and after from space, wiped in (reel and cover)
+node scripts/social.mjs facts --topic faces                   # Comparison: north and south slopes, how much the satellite sees white
+node scripts/social.mjs facts --topic ferratas                # Facts: via ferratas and bivouacs under snow; also --topic depth, space
+node scripts/social.mjs history                               # Comparison: days with snow each winter since 1950, against 1961–1990 (reel)
 node scripts/social.mjs share     # the share picture's release post: pictures made by the app's own share sheet (carousel and story)
 node scripts/social.mjs share --gpx ridge.gpx --tourday       # the same, with a track picture of our own GPX file
 ```
@@ -215,9 +219,12 @@ node scripts/social.mjs share --gpx ridge.gpx --tourday       # the same, with a
 | `lifts` | `reel-9x16.mp4` | `areas.json` in the folder, the snow and the winter sports layer | about 40 minutes for five areas |
 | `place` | `reel-9x16.mp4` | `stations.json`, the snow from space (`snow.json`) | about 15 minutes for two stops |
 | `timeline` | `reel-9x16.mp4` | `history.json`, each day's stations and snow | about 15 minutes |
+| `fromspace` | `reel-9x16.mp4`, `cover-4x5.jpg` | `history.json`, two days' snow from space | a few minutes |
+| `facts` | `1-cover.jpg` to `<n>-open.jpg` | `snow.json` and its cells, the terrain's height (`pipeline/assets/dem-grid.bin`); `ferratas` the routes and huts of `web/src/data/`; `depth` and `space` `stations.json`, `satellite.json` | two to four minutes |
+| `history` | `reel-9x16.mp4` | ERA5-Land from Open-Meteo's archive, kept in the folder as `era5.json` | a few minutes |
 | `share` | `1-cover.jpg` to `<n>-how.jpg` (3:4), `story-9x16.jpg` | the share sheet of the live site, with its data | a few minutes |
 
-Every post writes into `social/posts/<date>-<post>/` (`--out` for another folder; `track --depth` into `<date>-track-depth`, `place` into `<date>-place-<place>`, `sun` with a mode other than `day` into `<date>-sun-<mode>`). A reel also leaves `reel-end.jpg` (the last frame, the cover) and `reel-sheet.jpg` (a few frames to check). `data.json` keeps the numbers the post shows and when the data was made, so the caption can be checked against it; the pictures are not kept in git. `caption.md` is written by hand or by the session next to them and is kept, so the folder is the log of what was posted.
+Every post writes into `social/posts/<date>-<post>/` (`--out` for another folder; `track --depth` into `<date>-track-depth`, `place` into `<date>-place-<place>`, `facts` into `<date>-facts-<topic>`, `fromspace` with a view other than `island` into `<date>-fromspace-<view>`, `sun` with a mode other than `day` into `<date>-sun-<mode>`). A reel also leaves `reel-end.jpg` (the last frame, the cover) and `reel-sheet.jpg` (a few frames to check). `data.json` keeps the numbers the post shows and when the data was made, so the caption can be checked against it; the pictures are not kept in git. `caption.md` is written by hand or by the session next to them and is kept, so the folder is the log of what was posted.
 
 Options for every post:
 
@@ -379,6 +386,37 @@ The timeline reel runs through the app's days, from the first day of the timelin
 
 - **Post it after a change people can see**: the depth colours come in bands (1, 5, 20, 50, 100, 200 cm), so 18 and 35 cm look alike from this far. A reel whose map hardly changes is only the bars. It works best a few days after a storm that came on bare ground, or when the snow melts away low down, while the day before is still in the timeline (14 days).
 - **`--per`** sets the seconds per day, 0.6 by default; the first day holds a little longer.
+
+### The from-space reel
+
+The third part of a storm: the snow the satellite saw on an earlier day, then the later day wiped in from the right behind a white edge, with how much of the map was seen white on each (the snow cover of each 250 m cell times its area). The cover puts the two side by side. The days are those of the app's timeline, tapped as in the timeline reel; a day shows its last clear view, so the reel names the satellite day (`coverDate`), not the day of the timeline.
+
+- **Post it on the first clear day after the snow.** Without `--before`, the script takes the earlier satellite day with the least snow; without `--after`, the newest. A cloudy "after" shows older views under the clouds and says less.
+- **`--view`**: `island` (all of South Tyrol), `ridge` (the main ridge from Schnals to the Ötztal Alps) or `dolomites`, in `VIEWS` in `scripts/social/posts/fromspace.mjs`.
+- The timeline keeps 14 days, so the "before" must still be in it.
+
+### The facts carousels
+
+One carousel a topic (`--topic`), every number from the data of the moment, into `<date>-facts-<topic>`:
+
+| Topic | Slides | How it counts |
+| --- | --- | --- |
+| `faces` | Cover down the Vinschgau, the Sonnenberg (facing south), the Nördersberg (facing north), every slope by height, why | The mean snow cover the satellite saw in the 250 m cells of 15° or more facing north (315° to 45°) or south (135° to 225°), by height; slope and aspect from `pipeline/assets/dem-grid.bin`. The band where the two differ most makes the headline. Forest hides snow from space, so a forested north slope reads less white than it is |
+| `ferratas` | Cover over the Sella, the routes by their highest point, the bivouacs, how to look | A route has snow when half or more of the cells it passes are mostly white; closed routes are left out. The highest bivouac's depth is the map's estimate, and says so |
+| `depth` | Cover, the stations, more snow higher up, cut by the satellite, how far off | `snow.json`'s depth block: the stations used, the line through them (cm per 100 m), the cells the satellite cut, the leave-one-out error by height |
+| `space` | Cover, one pixel, clouds and the older days, the true-colour photo, how to look | `snow.json`'s cover block and `satellite.json` |
+
+The stations carousel is its own post (`stations`).
+
+### The history reel
+
+Snow over the decades, without alarm: for each winter (November to April) since 1950, a stripe for more (blue) or fewer (brown) days with 5 cm of snow or more than that place's 1961–1990 average, at about 2,000, 1,600 and 1,000 m. The stripes fill in year by year; the end gives the last 10 winters against 1961–1990.
+
+- **The data is a reanalysis**, ERA5-Land (Copernicus Climate Change Service), a weather model run over the past with the observations of the time, read from Open-Meteo's archive (`archive-api.open-meteo.com`, which a cloud session's network has to allow). It is not a station series.
+- **Its cells are about 9 km across**, so each height is a cell picked by its average height (`elevation=nan`), not a village, in `CELLS` in `scripts/social/posts/history.mjs`.
+- **Only the change is shown.** ERA5-Land's snow depths in the Alps run high, so a number of days would be wrong; the change against the cell's own average is what it gets right.
+- **Read once**: the 76 winters cost about 6,000 of Open-Meteo's 10,000 free calls a day, so the answer is kept as `era5.json` in the post's folder, and a render with the same `--out` reuses it.
+- Glaciers are not in it: that needs the glacier inventories, which the map does not read.
 
 ### The share post
 
