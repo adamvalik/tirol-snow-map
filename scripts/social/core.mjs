@@ -58,10 +58,11 @@ export const data = async (name) => (await mapPage.goto(`${SITE}data/${name}?t=$
 
 /**
  * The bare map for `hash` at `size` (export pixels). `camera` is zoom/lat/lon/bearing/pitch for
- * that size (zoom as the export would show it, not the screen), `labels` 'none', 'summits' or 'orient' (see openMap).
+ * that size (zoom as the export would show it, not the screen), `labels` 'none', 'summits' or 'orient' (see openMap),
+ * `textScale` the map's names larger for a reel.
  */
-export async function capture({ hash, size, camera, labels = 'summits' }) {
-  await openMap({ hash, size, labels });
+export async function capture({ hash, size, camera, labels = 'summits', textScale = 1 }) {
+  await openMap({ hash, size, labels, textScale });
   return shoot(camera, 600);
 }
 
