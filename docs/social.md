@@ -8,7 +8,7 @@ The strategy of the [@cimamap](https://www.instagram.com/cimamap/) account, and 
 | --- | --- |
 | Strategy, series, rules, how a post is made | This file |
 | Calendar, ideas, what was posted and how it did | The [tracker](https://claude.ai/artifact/46gg9eDGJTzrsT65PXFsCp), a private dashboard. Sessions read and write it |
-| A post's pictures, caption, alt text and settings | `social/posts/<date>-<post>/`, made by `scripts/social.mjs` |
+| A post's pictures, caption and settings | `social/posts/<date>-<post>/`, made by `scripts/social.mjs` |
 | The script of a post | `scripts/social/posts/<post>.mjs`, one file per post |
 | Work on the post scripts | GitHub issues in the `Growth` milestone |
 
@@ -380,12 +380,11 @@ The release post of the share picture uses the feature itself: it opens a view o
 
 ### What goes with a post
 
-`caption.md` holds everything that is set in the app besides the pictures, so posting from the phone is copying, not deciding. Everything that is pasted (the caption, each alt text, a sticker's text) sits in its own code block, so it copies with one tap on a phone; the rest is a short list. What it covers:
+`caption.md` holds everything that is set in the app besides the pictures, so posting from the phone is copying, not deciding. It is kept short so a post takes a minute: no alt text, which Instagram writes itself when none is given. Everything that is pasted (the caption, a sticker's text) sits in its own code block, so it copies with one tap on a phone; the rest is a short list. What it covers:
 
 | Setting | For | What to put |
 | --- | --- | --- |
 | **Caption** | All | The text, ready to paste: first line what it shows, the German and Italian lines, the avalanche line on snow posts, at most five hashtags |
-| **Alt text** | Pictures, carousels; reels where the app offers it | One line per picture, what it shows (Advanced settings, Write alt text). The app does not offer it for reels everywhere |
 | **Location** | All | The valley, the group or South Tyrol (Südtirol) |
 | **Music** | Reels, optionally carousels | A mood and search words for the app's library (calm, instrumental, no lyrics over text), at low volume so the map is the point, where the editor has a volume slider. Instagram's suggestions change daily, so the name of a track is picked in the app: one marked trending (an arrow) helps reach. Not on posts with sad or tense news. Weekend snow keeps its own track (Series) |
 | **Cover** | Reels | Which frame, usually the last one with the number and the address; checked in the 3:4 grid crop |
