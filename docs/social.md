@@ -199,7 +199,7 @@ node scripts/social.mjs timeline                              # Map trick: the d
 node scripts/social.mjs fromspace                             # Storm, part 3: before and after from space, wiped in (reel and cover)
 node scripts/social.mjs facts --topic faces                   # Comparison: north and south slopes, how much the satellite sees white
 node scripts/social.mjs facts --topic ferratas                # Facts: via ferratas and bivouacs under snow; also --topic depth, space
-node scripts/social.mjs history                               # Comparison: days with snow each winter since 1950, against 1961–1990 (reel)
+node scripts/social.mjs history                               # Comparison: days with snow a winter by decade since 1950, against 1961–1990 (reel)
 node scripts/social.mjs share     # the share picture's release post: pictures made by the app's own share sheet (carousel and story)
 node scripts/social.mjs share --gpx ridge.gpx --tourday       # the same, with a track picture of our own GPX file
 ```
@@ -410,7 +410,7 @@ The stations carousel is its own post (`stations`).
 
 ### The history reel
 
-Snow over the decades, without alarm: for each winter (November to April) since 1950, a stripe for more (blue) or fewer (brown) days with 5 cm of snow or more than that place's 1961–1990 average, at about 2,000, 1,600 and 1,000 m. The stripes fill in year by year; the end gives the last 10 winters against 1961–1990.
+Snow over the decades, without alarm: a bar a decade since 1950 for how many more (blue) or fewer (brown) days a winter (November to April) had 5 cm of snow or more than the 1961–1990 average, at about 1,600 m (`--height 2000` or `1000` for the other cells). The bars come one after the other with their numbers; the end gives the last 10 winters against 1961–1990 at all three heights, in big numbers. The decade still running is labelled with its winters so far ("2020–25").
 
 - **The data is a reanalysis**, ERA5-Land (Copernicus Climate Change Service), a weather model run over the past with the observations of the time, read from Open-Meteo's archive (`archive-api.open-meteo.com`, which a cloud session's network has to allow). It is not a station series.
 - **Its cells are about 9 km across**, so each height is a cell picked by its average height (`elevation=nan`), not a village, in `CELLS` in `scripts/social/posts/history.mjs`.

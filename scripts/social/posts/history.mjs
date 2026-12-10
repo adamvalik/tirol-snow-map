@@ -1,7 +1,8 @@
-// history: Snow over the decades, a Comparison: for each winter since 1950, more or fewer days
-// with snow on the ground than the 1961–1990 average, at three heights, as stripes that fill in
-// year by year. A reel (9:16 MP4). From ERA5-Land, a reanalysis (a weather model run over the
+// history: Snow over the decades, a Comparison: how many more or fewer days with snow on the
+// ground a winter than the 1961–1990 average, a bar a decade since 1950 at one height, then the
+// last 10 winters at three heights in big numbers. A reel (9:16 MP4). From ERA5-Land, a reanalysis (a weather model run over the
 // past with the observations of the time), through Open-Meteo's archive.
+//   --height M       the chart's height, the nearest of the three cells (2000, 1600, 1000), default 1600
 //   --threshold CM   snow on the ground from this depth, default 5
 // ERA5-Land's cells are about 9 km across, so a cell's snow is that of its average height: the
 // three cells in CELLS are picked by their average height (Open-Meteo's `elevation=nan`), not by a
@@ -14,9 +15,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ISLAND_STORY, QUICK, SITE, TERRAIN, arg, brand, capture, frame, mapPage } from '../core.mjs';
+import { QUICK, SITE, TERRAIN, arg, brand, capture, frame, mapPage } from '../core.mjs';
 
-export const usage = 'history [--threshold CM]';
+export const usage = 'history [--height 2000|1600|1000] [--threshold CM]';
 
 // One ERA5-Land cell a height: [label, lat, lon], the cell's average height checked against the
 // archive's answer below.
@@ -77,60 +78,84 @@ export async function run({ outDir }) {
     return { label, height: p.elevation, lat: p.latitude, lon: p.longitude, base, winters: full.map((x) => ({ ...x, diff: x.days - base })), recent: mean(last - 9, last) - base, last };
   });
   const years = rows[0].winters.map((x) => x.w);
-  const span = `${years[0]}/${String(years[0] + 1).slice(2)} to ${years.at(-1)}/${String(years.at(-1) + 1).slice(2)}`;
-  const winterName = (w) => `${w}/${String(w + 1).slice(2)}`;
-  const scale = Math.max(...rows.flatMap((r) => r.winters.map((x) => Math.abs(x.diff))));
+  // The height of the chart (--height): the cell nearest it; the end compares all three.
+  const want = Number(arg('height', 1600));
+  const main = rows.reduce((a, b) => (Math.abs(b.height - want) < Math.abs(a.height - want) ? b : a));
+  // A bar a decade: the mean change of its winters; the last decade is the winters so far.
+  const decades = [];
+  for (const x of main.winters) {
+    const d = Math.floor(x.w / 10) * 10;
+    if (!decades.length || decades.at(-1).d !== d) decades.push({ d, diffs: [] });
+    decades.at(-1).diffs.push(x.diff);
+  }
+  for (const dec of decades) {
+    dec.mean = dec.diffs.reduce((s, v) => s + v, 0) / dec.diffs.length;
+    const lastW = dec.d + dec.diffs.length - 1;
+    dec.label = dec.diffs.length === 10 ? `${dec.d}s` : `${dec.d}–${String(lastW).slice(2)}`;
+  }
+  const signed = (v) => (Math.round(v) === 0 ? '±0' : `${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}`);
+  const fewer = (v) => `${Math.abs(Math.round(v))} ${v < 0 ? 'fewer' : 'more'} days`;
 
-  const island = await capture({ hash: `#map=8/46.6/11.45/0/30&layers=${TERRAIN},island`, size: [1080, 1920], camera: ISLAND_STORY, labels: 'none' });
+  const island = await capture({ hash: `#map=8/46.6/11.45/0/30&layers=snow,${TERRAIN},island`, size: [1080, 1920], camera: [7.75, 46.62, 11.45, 0, 38], labels: 'none' });
   const tmp = path.join(outDir, '.reel');
   await rm(tmp, { recursive: true, force: true });
   await mkdir(tmp, { recursive: true });
   await writeFile(path.join(tmp, 'map.jpg'), Buffer.from(island.split(',')[1], 'base64'));
 
-  // A stripe a winter: blue for more days with snow than the cell's 1961–1990 average, brown
-  // for fewer, the stronger the further off; the ones not yet reached are empty.
-  const stripe = (d, on) => {
-    if (!on) return '<i style="flex:1"></i>';
-    const a = Math.min(1, Math.abs(d) / scale);
-    return `<i style="flex:1;background:${d >= 0 ? BLUE : BROWN};opacity:${(0.2 + 0.8 * a).toFixed(2)}"></i>`;
-  };
-  const days = (v) => `${Math.abs(Math.round(v))} day${Math.abs(Math.round(v)) === 1 ? '' : 's'}`;
-  const body = (k, end) => `<div style="display:grid;gap:34px">${rows.map((r) => `<div>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
-        <span class="cap" style="font-size:26px">${r.label}</span>
-        ${end ? `<b style="font-size:34px;color:#fff">${days(r.recent)} ${r.recent < 0 ? 'fewer' : 'more'} a winter</b>` : ''}
-      </div>
-      <div style="display:flex;height:110px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.08)">${r.winters.map((x, j) => stripe(x.diff, j <= k)).join('')}</div></div>`).join('')}
-    <div style="display:flex;justify-content:space-between;font-size:24px" class="dim"><span>${years[0]}</span><span>${end ? `Last 10 winters against ${NORMAL[0]}–${NORMAL[1]}` : winterName(years[Math.min(k, years.length - 1)])}</span><span>${years.at(-1)}</span></div></div>`;
-  const key = `<div style="display:flex;gap:28px;font-size:24px;margin-top:22px" class="dim">
-      <span><i style="display:inline-block;width:20px;height:20px;background:${BLUE};border-radius:3px;vertical-align:-3px;margin-right:8px"></i>More days with snow</span>
-      <span><i style="display:inline-block;width:20px;height:20px;background:${BROWN};border-radius:3px;vertical-align:-3px;margin-right:8px"></i>Fewer</span></div>`;
-  const histCredit = `ERA5-Land reanalysis (Copernicus Climate Change Service, ECMWF) through Open-Meteo, 9 km cells by their average height; days with ${Math.round(TH * 100)} cm of snow or more, November to April, against ${NORMAL[0]}–${NORMAL[1]}. © OpenStreetMap contributors, © Mapterhorn`;
+  // The chart: bars up (more snow days, blue) and down (fewer, brown) from the 1961–1990 line,
+  // each with its number; `grow` is how far each bar has grown (0–1).
+  const CH = 520;
+  const maxUp = Math.max(4, ...decades.map((x) => x.mean));
+  const maxDown = Math.max(4, ...decades.map((x) => -x.mean));
+  const px = (CH - 170) / (maxUp + maxDown);
+  const zero = 60 + maxUp * px;
+  const chart = (grow) => `<div style="position:relative;height:${CH}px">
+      <div class="abs" style="left:0;right:0;top:${zero}px;border-top:3px solid rgba(255,255,255,.85)"></div>
+      <div class="abs dim" style="right:0;top:${zero - 34}px;font-size:22px">${NORMAL[0]}–${NORMAL[1]}</div>
+      <div class="abs" style="left:0;right:0;top:0;bottom:0;display:flex;gap:18px;padding-right:0">${decades.map((x, k) => {
+        const g = grow[k];
+        const h = Math.abs(x.mean) * px * g;
+        const up = x.mean >= 0;
+        return `<div style="flex:1;position:relative">
+          <div class="abs" style="left:0;right:0;${up ? `top:${zero - h}px` : `top:${zero}px`};height:${h}px;background:${up ? BLUE : BROWN};border-radius:${up ? '8px 8px 0 0' : '0 0 8px 8px'}"></div>
+          <div class="abs" style="left:-10px;right:-10px;text-align:center;font-weight:700;font-size:34px;color:#fff;opacity:${g >= 1 ? 1 : 0};top:${up ? zero - h - 46 : zero + h + 6}px">${signed(x.mean)}</div>
+          <div class="abs dim" style="left:-10px;right:-10px;text-align:center;font-size:24px;top:${CH - 30}px">${x.label}</div></div>`;
+      }).join('')}</div></div>`;
+  const histCredit = `ERA5-Land reanalysis (Copernicus Climate Change Service, ECMWF) through Open-Meteo, a weather model's reconstruction of the past on 9 km cells, by their average height. Days with ${Math.round(TH * 100)} cm of snow or more, November to April. © OpenStreetMap contributors, © Mapterhorn`;
+  const top = `
+    <div class="abs sky" style="height:520px"></div>
+    <div class="abs" style="left:80px;right:80px;top:250px">
+      <div class="title" style="font-size:84px">Snow days since 1950</div>
+      <div class="sub" style="font-size:36px;margin-top:16px">South Tyrol, decade by decade</div>
+    </div>`;
+  const panel = (inner) => `<div class="abs" style="left:0;right:0;bottom:0;height:1200px;background:linear-gradient(rgba(12,22,34,0),rgba(12,22,34,.92) 14%,rgba(12,22,34,.96))"></div>
+    <div class="abs" style="left:80px;right:80px;bottom:330px;color:#fff">${inner}
+      <div class="dim" style="font-size:17px;margin-top:30px">${histCredit}</div></div>`;
+  const chartBody = (grow) => panel(`<div style="font-size:40px;font-weight:600;line-height:1.2">Days with snow on the ground a winter</div>
+      <div class="dim" style="font-size:30px;margin:8px 0 34px">${main.label.toLowerCase().replace('about', 'At about')}, against ${NORMAL[0]}–${NORMAL[1]}</div>${chart(grow)}`);
+  const big = (r) => `<div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid rgba(255,255,255,.25);padding:16px 0 6px">
+      <span style="font-size:36px;font-weight:500">${r.label}</span><b style="font-size:64px">${fewer(r.recent)}</b></div>`;
+  const endBody = panel(`<div style="font-size:40px;font-weight:600;line-height:1.2">The last 10 winters, against ${NORMAL[0]}–${NORMAL[1]}</div>
+      <div class="dim" style="font-size:30px;margin:8px 0 26px">Days with snow on the ground a winter</div>
+      ${rows.map(big).join('')}
+      <div style="margin-top:44px">${brand(1.1)}</div>`);
 
   const FPS = QUICK ? 5 : 30;
-  const [HOLD0, RUN, HOLD1, ENDS] = [1.2, 7, 1.6, 3];
+  // The bars one after the other, a hold, then the three heights.
+  const [HOLD0, PER, HOLD1, ENDS] = [1.0, 0.75, 1.8, 3.4];
+  const RUN = PER * decades.length;
   const total = Number((HOLD0 + RUN + HOLD1 + ENDS).toFixed(1));
   const count = Math.round(total * FPS);
+  const ease = (x) => 1 - (1 - x) ** 3;
   const made = new Map();
   for (let i = 0; i < count; i++) {
     const t = i / FPS;
-    const k = Math.floor(Math.min(1, Math.max(0, (t - HOLD0) / RUN)) * (years.length - 1));
     const end = t >= HOLD0 + RUN + HOLD1;
-    const look = `${t < HOLD0 ? -1 : k}-${end}`;
+    const grow = decades.map((_, k) => { const x = (t - HOLD0 - k * PER) / (PER * 0.7); return x <= 0 ? 0 : x >= 1 ? 1 : Number(ease(x).toFixed(2)); });
+    const look = end ? 'end' : grow.join(',');
     if (!made.has(look)) {
       const file = path.join(tmp, `look-${made.size}.png`);
-      await frame(file, [1080, 1920], `
-        <div class="abs sky" style="height:560px"></div>
-        <div class="abs" style="left:80px;right:80px;top:250px">
-          <div class="title" style="font-size:80px">Snow over the decades</div>
-          <div class="sub" style="font-size:34px;margin-top:16px">South Tyrol, every winter from ${span}</div>
-        </div>
-        <div class="abs scrim" style="height:1450px;background:linear-gradient(rgba(12,22,34,0),rgba(12,22,34,.9) 16%,rgba(12,22,34,.96))"></div>
-        <div class="abs" style="left:80px;right:80px;bottom:${end ? 560 : 430}px">
-          <div class="dim" style="font-size:30px;margin-bottom:26px">Days with snow on the ground, against the ${NORMAL[0]}–${NORMAL[1]} average</div>
-          ${body(t < HOLD0 ? -1 : k, end)}${end ? '' : key}</div>
-        ${end ? `<div class="abs" style="left:80px;right:80px;bottom:400px">${brand(1.1)}</div>` : ''}
-        <div class="abs dim" style="left:80px;right:180px;bottom:300px;font-size:17px">${histCredit}</div>`, { transparent: true });
+      await frame(file, [1080, 1920], `${top}${end ? endBody : chartBody(grow)}`, { transparent: true });
       made.set(look, file);
     }
     await copyFile(made.get(look), path.join(tmp, `ov-${String(i).padStart(4, '0')}.png`));
@@ -147,7 +172,7 @@ export async function run({ outDir }) {
   ]);
   console.log(`made ${path.relative(process.cwd(), reel)} (${total.toFixed(1)} s)`);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-sseof', '-0.5', '-i', reel, '-frames:v', '1', '-q:v', '3', path.join(outDir, 'reel-end.jpg')]);
-  const pick = [HOLD0 + RUN * 0.3, HOLD0 + RUN * 0.7, HOLD0 + RUN + 0.5, total - 0.3].map((s) => Math.round(s * 30));
+  const pick = [HOLD0 + RUN * 0.4, HOLD0 + RUN + 0.5, total - 0.3].map((s) => Math.round(s * 30));
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', reel, '-vf', `select='${pick.map((x) => `eq(n\\,${x})`).join('+')}',scale=300:-1,tile=${pick.length}x1`, '-frames:v', '1', '-vsync', 'vfr', path.join(outDir, 'reel-sheet.jpg')]);
   await rm(tmp, { recursive: true, force: true });
 
@@ -156,6 +181,7 @@ export async function run({ outDir }) {
     thresholdCm: Math.round(TH * 100), normal: NORMAL, winters: 'November to April',
     cells: rows.map((r) => ({ label: r.label, heightM: r.height, lat: r.lat, lon: r.lon, normalDays: Math.round(r.base), last10VsNormalDays: Math.round(r.recent), lastWinter: r.last,
       winters: r.winters.map((x) => ({ winter: x.w, days: x.days, diff: Math.round(x.diff) })) })),
+    chart: { cell: main.label, decades: decades.map((x) => ({ decade: x.label, winters: x.diffs.length, meanDiffDays: Math.round(x.mean) })) },
     seconds: total,
   }, null, 1)}\n`);
 }
