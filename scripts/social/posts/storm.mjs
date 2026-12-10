@@ -22,9 +22,10 @@ export const usage = 'storm [--above 2000] [--where "On the main ridge"] [--no-t
 // The towns people know, so a viewer who does not know the terrain can tell where the snow falls.
 // The map's own town labels pick by population and tile, which left Leifers and Belluno at this
 // zoom, so the names are drawn as a layer of their own, bold enough to read over the snow.
+// Bruneck sits near the right edge of the reel, so its name goes to the left of its dot.
 const TOWNS = [
   ['Bozen', 11.354, 46.498], ['Meran', 11.161, 46.671], ['Brixen', 11.657, 46.716],
-  ['Bruneck', 11.936, 46.796], ['Sterzing', 11.432, 46.893], ['Schlanders', 10.774, 46.628],
+  ['Bruneck', 11.936, 46.796, 'right'], ['Sterzing', 11.432, 46.893],
 ];
 
 /** Adds the town names to the open map; `size` is the text size in CSS pixels. */
@@ -32,12 +33,12 @@ const addTowns = (size) => mapPage.evaluate(async ([towns, size]) => {
   const map = window.__snowmap.map;
   map.addSource('social-towns', {
     type: 'geojson',
-    data: { type: 'FeatureCollection', features: towns.map(([name, lon, lat]) => ({ type: 'Feature', properties: { name }, geometry: { type: 'Point', coordinates: [lon, lat] } })) },
+    data: { type: 'FeatureCollection', features: towns.map(([name, lon, lat, anchor = 'left']) => ({ type: 'Feature', properties: { name, anchor }, geometry: { type: 'Point', coordinates: [lon, lat] } })) },
   });
   map.addLayer({ id: 'social-towns-dot', type: 'circle', source: 'social-towns', paint: { 'circle-radius': size / 5, 'circle-color': '#fff', 'circle-stroke-color': '#0c1622', 'circle-stroke-width': size / 12 } });
   map.addLayer({
     id: 'social-towns', type: 'symbol', source: 'social-towns',
-    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Medium'], 'text-size': size, 'text-anchor': 'left', 'text-offset': [0.5, 0], 'text-allow-overlap': true, 'text-pitch-alignment': 'viewport' },
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Medium'], 'text-size': size, 'text-anchor': ['get', 'anchor'], 'text-offset': ['match', ['get', 'anchor'], 'right', ['literal', [-0.5, 0]], ['literal', [0.5, 0]]], 'text-allow-overlap': true, 'text-pitch-alignment': 'viewport' },
     paint: { 'text-color': '#fff', 'text-halo-color': 'rgba(12,22,34,.85)', 'text-halo-width': size / 8 },
   });
   await new Promise((r) => (map.loaded() ? r() : map.once('idle', r)));
@@ -142,7 +143,7 @@ export async function run({ outDir }) {
   // Reel, 9:16: one capture per forecast step from just before the snow starts, a closer and
   // tilted camera so the terrain reads in 3D, blended into a video with a slow push in.
   // Without the island cut, so the terrain fills the tall frame to its edges.
-  const reelCam = [9.05, 46.6, 11.5, -10, 50];
+  const reelCam = [9.05, 46.6, 11.55, -10, 50];
   const tmp = path.join(outDir, '.reel');
   await rm(tmp, { recursive: true, force: true });
   await mkdir(tmp);
@@ -182,9 +183,10 @@ export async function run({ outDir }) {
     '-framerate', String(1 / STEP), '-i', path.join(tmp, 'map-%03d.jpg'),
     '-framerate', String(1 / STEP), '-i', path.join(tmp, 'ov-%03d.png'),
     '-filter_complex',
-    // Blend between forecast steps, push in slowly (scaled up first so the crop does not jitter),
+    // Blend between forecast steps, push in slowly (scaled up first so the crop does not jitter; at
+    // most 18 %, so the towns at the sides stay in),
     // then lay the text on top.
-    `[0:v]scale=2160:3840,framerate=fps=30:interp_start=0:interp_end=255:scene=100,zoompan=z='1+0.0009*on':x='iw/2-(iw/zoom/2)':y='ih*0.55-(ih/zoom*0.55)':d=1:s=1080x1920:fps=30[m];` +
+    `[0:v]scale=2160:3840,framerate=fps=30:interp_start=0:interp_end=255:scene=100,zoompan=z='min(1+0.0009*on\\,1.18)':x='iw/2-(iw/zoom/2)':y='ih*0.55-(ih/zoom*0.55)':d=1:s=1080x1920:fps=30[m];` +
     `[1:v]fps=30[o];[m][o]overlay=0:0:shortest=1,format=yuv420p[v]`,
     '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-movflags', '+faststart', '-r', '30',
     path.join(outDir, 'reel-9x16.mp4'),
