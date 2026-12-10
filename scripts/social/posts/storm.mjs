@@ -1,12 +1,65 @@
 // storm: The forecast snowfall building up over South Tyrol: a reel (9:16 MP4), a cover still
-// (4:5) and a story (9:16). Numbers and times come from the site's forecast.json.
+// (4:5) and a story (9:16). Times come from the site's forecast.json.
+//
+// The headline says where the snow falls and a typical amount there (scripts/social/typical.mjs),
+// never the most anywhere: that goes in data.json for the caption, with its place and height. The
+// amounts behind the map's colours are computed again from Open-Meteo the way the pipeline does
+// (scripts/social/forecast-cells.ts), from the site's forecast start.
+//
+//   --above 2000      typical amount above this height (m)
+//   --where "On the main ridge"   say the area in your own words instead of the region names
 
 import { execFileSync } from 'node:child_process';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ISLAND_45, ISLAND_STORY, QUICK, SITE, TERRAIN, brand, capture, credit, data, dayOnly, dayTime, frame, img, legend } from '../core.mjs';
+import { tsImport } from 'tsx/esm/api';
+import { ISLAND_45, ISLAND_STORY, QUICK, SITE, TERRAIN, arg, brand, capture, credit, data, dayOnly, dayTime, frame, img, legend } from '../core.mjs';
+import { quantile, regionAt, roundCm, whereAndTypical } from '../typical.mjs';
 
-export const usage = 'storm';
+export const usage = 'storm [--above 2000] [--where "On the main ridge"]';
+
+/** Where the snow falls in South Tyrol and how much is typical there, per frame of the reel. */
+async function typicalSnow(fc, last, above) {
+  const { forecastCells } = await tsImport('../forecast-cells.ts', import.meta.url);
+  const cells = await forecastCells({ start: fc.start, stepHours: fc.stepHours, maxHours: (fc.frames.length) * fc.stepHours });
+  const end = cells.frames.find((f) => f.time === fc.frames[last].time) ?? cells.frames.at(-1);
+  const regions = JSON.parse(await readFile(new URL('../../../web/src/data/regions.json', import.meta.url), 'utf8')).regions
+    .filter((r) => r.service === 'IT-32-BZ');
+  // Every second cell (500 m) is plenty for a median and keeps the region lookups quick.
+  const groups = new Map();
+  const cellsOf = new Map();
+  let most = { cm: 0, cell: -1, region: null };
+  const { width, height } = cells.grid;
+  for (let row = 0; row < height; row += 2) {
+    for (let col = 0; col < width; col += 2) {
+      const c = row * width + col;
+      const cm = end.snowCm[c];
+      if (cm < 1) continue;
+      const { lon, lat } = cells.center(c);
+      const r = regionAt(regions, lon, lat);
+      if (!r) continue;
+      if (cm > most.cm) most = { cm, cell: c, region: r };
+      if (cells.elevation[c] < above) continue;
+      if (!groups.has(r)) { groups.set(r, []); cellsOf.set(r, []); }
+      groups.get(r).push(cm);
+      cellsOf.get(r).push(c);
+    }
+  }
+  const t = whereAndTypical(groups, { minCount: 20 });
+  if (!t) throw new Error(`No snow above ${above} m in South Tyrol in the forecast`);
+  const picked = t.regions.flatMap((r) => cellsOf.get(r));
+  // The counter in the reel: the median over the same cells at each frame of the site's forecast.
+  const byTime = new Map(cells.frames.map((f) => [f.time, f]));
+  const medianAt = (time) => {
+    const f = byTime.get(time);
+    return f ? roundCm(quantile(picked.map((c) => f.snowCm[c]).sort((a, b) => a - b), 0.5)) : null;
+  };
+  const at = cells.center(most.cell);
+  return {
+    ...t, above, medianAt,
+    most: { cm: Math.round(most.cm), region: most.region?.name, local: most.region?.local, elevation: Math.round(cells.elevation[most.cell]), lon: +at.lon.toFixed(3), lat: +at.lat.toFixed(3) },
+  };
+}
 
 export async function run({ outDir }) {
   const fc = await data('forecast.json');
@@ -19,6 +72,12 @@ export async function run({ outDir }) {
   const first = Math.max(0, frames.findIndex((f) => f.maxCm > 0) - 1);
   const until = dayTime(frames[last].time);
   const span = `${dayOnly(frames[0].time)} to ${until}`;
+  const above = Number(arg('above', '2000'));
+  const typ = await typicalSnow(fc, last, above);
+  const where = arg('where', typ.where);
+  const height = `above ${above.toLocaleString('en')} m`;
+  const headline = typ.text[0].toUpperCase() + typ.text.slice(1);
+  console.log(`typical ${typ.text} ${height}, ${where} (${typ.n} cells); most anywhere ${typ.most.cm} cm, ${typ.most.region}, ${typ.most.elevation} m`);
   const fcCredit = credit(', forecast Open-Meteo (CC BY 4.0)');
   const hash = (k, layers = `forecast,${TERRAIN},island`) => `#map=8/46.6/11.45/0/30&layers=${layers}&f=${k}`;
 
@@ -28,8 +87,8 @@ export async function run({ outDir }) {
   await frame(path.join(outDir, 'cover-4x5.jpg'), [1080, 1350], `${img(cover)}
     <div class="abs sky" style="height:360px"></div>
     <div class="abs" style="left:80px;right:80px;top:70px">
-      <div class="title" style="font-size:80px">Up to ${peak} cm<br>of new snow</div>
-      <div class="sub" style="font-size:31px;margin-top:16px">Forecast for South Tyrol, ${span}</div>
+      <div class="title" style="font-size:80px">${headline}<br>of new snow</div>
+      <div class="sub" style="font-size:31px;margin-top:16px">${where}<br>Forecast ${height}, ${span}</div>
     </div>
     <div class="abs scrim" style="height:330px"></div>
     <div class="abs" style="left:80px;right:80px;bottom:52px">
@@ -42,8 +101,8 @@ export async function run({ outDir }) {
   await frame(path.join(outDir, 'story-9x16.jpg'), [1080, 1920], `${img(story)}
     <div class="abs sky" style="height:620px"></div>
     <div class="abs" style="left:80px;right:80px;top:270px">
-      <div class="title" style="font-size:96px">Up to ${peak} cm<br>of new snow</div>
-      <div class="sub" style="font-size:36px;margin-top:18px">Forecast for South Tyrol, ${span}</div>
+      <div class="title" style="font-size:96px">${headline}<br>of new snow</div>
+      <div class="sub" style="font-size:36px;margin-top:18px">${where}<br>Forecast ${height}, ${span}</div>
     </div>
     <div class="abs scrim" style="height:760px;background:linear-gradient(rgba(12,22,34,0),rgba(12,22,34,.7) 34%,rgba(12,22,34,.82) 70%,rgba(12,22,34,.5))"></div>
     <div class="abs" style="left:80px;right:80px;bottom:400px">
@@ -83,8 +142,9 @@ export async function run({ outDir }) {
       </div>
       <div class="abs scrim" style="height:820px"></div>
       <div class="abs" style="left:80px;right:180px;bottom:430px">
-        <div class="cap" style="font-size:26px;margin-bottom:12px">New snow, most anywhere</div>
-        <div class="big" style="font-size:150px">${frames[k].maxCm} cm</div>
+        <div class="cap" style="font-size:26px;margin-bottom:12px">Typical new snow ${height}</div>
+        <div class="big" style="font-size:${end ? 120 : 150}px">${end ? headline.replace(' to ', '–') : `${typ.medianAt(frames[k].time) ?? 0} cm`}</div>
+        ${end ? `<div class="sub" style="font-size:30px;margin-top:10px">${where}</div>` : ''}
         ${end ? `<div style="margin-top:34px">${brand(1.25)}</div><div class="dim" style="font-size:30px;margin-top:20px">Free, in your browser</div>` : `<div style="width:440px;margin-top:34px">${legend('New snow, cm', 1.1)}</div>`}
       </div>
       <div class="abs dim" style="left:80px;right:180px;bottom:350px;font-size:17px">${fcCredit}</div>`, { transparent: true });
@@ -107,5 +167,10 @@ export async function run({ outDir }) {
   // A still from the end of the reel, for the cover in the grid.
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-sseof', '-0.5', '-i', path.join(outDir, 'reel-9x16.mp4'), '-frames:v', '1', '-q:v', '3', path.join(outDir, 'reel-end.jpg')]);
   await rm(tmp, { recursive: true, force: true });
-  await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({ site: SITE, forecastGeneratedAt: fc.generatedAt, peakCm: peak, until: frames[last].time, firstFrame: first }, null, 1)}\n`);
+  await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({
+    site: SITE, forecastGeneratedAt: fc.generatedAt, peakCm: peak, until: frames[last].time, firstFrame: first,
+    // The headline, and the most anywhere for the caption ("up to", with its place and height).
+    typical: { text: typ.text, low: typ.low, high: typ.high, median: typ.median, aboveM: above, where, regions: typ.regions.map((r) => r.name), cells: typ.n },
+    most: typ.most,
+  }, null, 1)}\n`);
 }
