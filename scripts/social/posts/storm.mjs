@@ -8,16 +8,40 @@
 //
 //   --above 2000      typical amount above this height (m)
 //   --where "On the main ridge"   say the area in your own words instead of the region names
-//   --labels orient   names on the map: 'orient' (towns, valleys, mountain groups), 'summits' or 'none'
+//   --no-towns        without the town names on the map
 
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tsImport } from 'tsx/esm/api';
-import { ISLAND_45, ISLAND_STORY, QUICK, SITE, TERRAIN, arg, brand, capture, credit, data, dayOnly, dayTime, frame, img, legend } from '../core.mjs';
+import { ISLAND_45, ISLAND_STORY, QUICK, SITE, TERRAIN, arg, brand, capture, credit, data, dayOnly, dayTime, frame, img, legend, mapPage } from '../core.mjs';
 import { quantile, regionAt, roundCm, whereAndTypical } from '../typical.mjs';
 
-export const usage = 'storm [--above 2000] [--where "On the main ridge"] [--labels orient]';
+export const usage = 'storm [--above 2000] [--where "On the main ridge"] [--no-towns]';
+
+// The towns people know, so a viewer who does not know the terrain can tell where the snow falls.
+// The map's own town labels pick by population and tile, which left Leifers and Belluno at this
+// zoom, so the names are drawn as a layer of their own, bold enough to read over the snow.
+const TOWNS = [
+  ['Bozen', 11.354, 46.498], ['Meran', 11.161, 46.671], ['Brixen', 11.657, 46.716],
+  ['Bruneck', 11.936, 46.796], ['Sterzing', 11.432, 46.893], ['Schlanders', 10.774, 46.628],
+];
+
+/** Adds the town names to the open map; `size` is the text size in CSS pixels. */
+const addTowns = (size) => mapPage.evaluate(async ([towns, size]) => {
+  const map = window.__snowmap.map;
+  map.addSource('social-towns', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: towns.map(([name, lon, lat]) => ({ type: 'Feature', properties: { name }, geometry: { type: 'Point', coordinates: [lon, lat] } })) },
+  });
+  map.addLayer({ id: 'social-towns-dot', type: 'circle', source: 'social-towns', paint: { 'circle-radius': size / 5, 'circle-color': '#fff', 'circle-stroke-color': '#0c1622', 'circle-stroke-width': size / 12 } });
+  map.addLayer({
+    id: 'social-towns', type: 'symbol', source: 'social-towns',
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Medium'], 'text-size': size, 'text-anchor': 'left', 'text-offset': [0.5, 0], 'text-allow-overlap': true, 'text-pitch-alignment': 'viewport' },
+    paint: { 'text-color': '#fff', 'text-halo-color': 'rgba(12,22,34,.85)', 'text-halo-width': size / 8 },
+  });
+  await new Promise((r) => (map.loaded() ? r() : map.once('idle', r)));
+}, [TOWNS, size]);
 
 /** Where the snow falls in South Tyrol and how much is typical there, per frame of the reel. */
 async function typicalSnow(fc, last, above) {
@@ -77,17 +101,15 @@ export async function run({ outDir }) {
   const typ = await typicalSnow(fc, last, above);
   const where = arg('where', typ.where);
   const height = `above ${above.toLocaleString('en')} m`;
-  // Town, valley and mountain group names, so people who do not know the terrain can tell where the snow falls.
-  const labels = arg('labels', 'orient');
+  const towns = !process.argv.includes('--no-towns');
   const headline = typ.text[0].toUpperCase() + typ.text.slice(1);
   console.log(`typical ${typ.text} ${height}, ${where} (${typ.n} cells); most anywhere ${typ.most.cm} cm, ${typ.most.region}, ${typ.most.elevation} m`);
   const fcCredit = credit(', forecast Open-Meteo (CC BY 4.0)');
-  const named = labels === 'none' ? '' : ',labels';
-  const hash = (k, layers = `forecast,${TERRAIN}${named},island`) => `#map=8/46.6/11.45/0/30&layers=${layers}&f=${k}`;
+  const hash = (k, layers = `forecast,${TERRAIN},island`) => `#map=8/46.6/11.45/0/30&layers=${layers}&f=${k}`;
 
   // Cover still, 4:5.
   if (!QUICK) {
-  const cover = await capture({ hash: hash(last), size: [1080, 1350], camera: ISLAND_45, labels });
+  const cover = await capture({ hash: hash(last), size: [1080, 1350], camera: ISLAND_45, labels: 'none', setup: towns ? () => addTowns(13) : undefined });
   await frame(path.join(outDir, 'cover-4x5.jpg'), [1080, 1350], `${img(cover)}
     <div class="abs sky" style="height:360px"></div>
     <div class="abs" style="left:80px;right:80px;top:70px">
@@ -101,7 +123,7 @@ export async function run({ outDir }) {
     </div>`);
 
   // Story, 9:16: the same, with room for the link sticker at the bottom.
-  const story = await capture({ hash: hash(last), size: [1080, 1920], camera: ISLAND_STORY, labels });
+  const story = await capture({ hash: hash(last), size: [1080, 1920], camera: ISLAND_STORY, labels: 'none', setup: towns ? () => addTowns(14) : undefined });
   await frame(path.join(outDir, 'story-9x16.jpg'), [1080, 1920], `${img(story)}
     <div class="abs sky" style="height:620px"></div>
     <div class="abs" style="left:80px;right:80px;top:270px">
@@ -132,7 +154,7 @@ export async function run({ outDir }) {
   const shots = {};
   for (const k of steps) {
     const t0 = Date.now();
-    shots[k] = await capture({ hash: hash(k, `forecast,${TERRAIN}${named}`), size: [1080, 1920], camera: reelCam, labels, textScale: 1.6 });
+    shots[k] = await capture({ hash: hash(k, `forecast,${TERRAIN}`), size: [1080, 1920], camera: reelCam, labels: 'none', setup: towns ? () => addTowns(19) : undefined });
     console.log(`reel frame ${k}/${last} in ${Date.now() - t0} ms`);
   }
   for (const [i, k] of seq.entries()) {

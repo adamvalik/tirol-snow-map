@@ -178,7 +178,7 @@ What to check before posting:
 npm ci
 node scripts/social.mjs storm     # forecast reel (9:16 MP4), cover (4:5) and story (9:16)
 node scripts/social.mjs storm --above 2000 --where "On the main ridge"   # the typical amount above a height, the area in our words
-node scripts/social.mjs storm --labels none   # without the town, valley and group names (default: orient)
+node scripts/social.mjs storm --no-towns   # without the town names (Bozen, Meran, Brixen, Bruneck, Sterzing, Schlanders)
 node scripts/social.mjs intro     # the carousel that says what the map shows
 node scripts/social.mjs sources   # the carousel that says where the data comes from, one source a slide
 node scripts/social.mjs stations  # Facts: the stations on the map, how high they stand, what they measure, the dots
