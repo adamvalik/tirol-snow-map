@@ -61,8 +61,10 @@ export const data = async (name) => (await mapPage.goto(`${SITE}data/${name}?t=$
  * that size (zoom as the export would show it, not the screen), `labels` 'none', 'summits' or 'orient' (see openMap),
  * `textScale` the map's names larger for a reel.
  */
-export async function capture({ hash, size, camera, labels = 'summits', textScale = 1 }) {
+export async function capture({ hash, size, camera, labels = 'summits', textScale = 1, setup }) {
   await openMap({ hash, size, labels, textScale });
+  // `setup` once after the map is open, as in fly.
+  if (setup) await setup();
   return shoot(camera, 600);
 }
 
