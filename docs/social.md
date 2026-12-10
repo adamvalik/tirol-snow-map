@@ -400,15 +400,42 @@ The release post of the share picture uses the feature itself: it opens a view o
 The account moves in three steps. Each needs the one before to have run without surprises for a few weeks.
 
 1. **By hand.** Posts are rendered and written in a session, sent to the owner and posted from the phone, with music added there. This is where the look, the captions and the rhythm are found.
-2. **Approved, then automatic.** A workflow renders a post and opens a pull request with it; merging it approves it, and the workflow publishes it at the planned time.
+2. **Approved, then automatic.** A workflow renders the post from fresh data, a session writes its caption, and the post goes out at its planned time once the owner approves it in GitHub (below).
 3. **Automatic.** The workflow posts on its own when the data says so, for example when the forecast has more than 30 cm in 72 hours, and only when `status.json` reports every step healthy. A wrong map in public costs more than a missed post.
 
-Steps 2 and 3 use the Instagram API with Instagram Login (Meta's [content publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/)):
+Music cannot be added through the API: a reel that needs a sound from Instagram's library stays by hand. A reel with its sound already in the video file can go through the API.
 
-- The account must be a professional account (Creator or Business).
-- A Meta developer app with the Instagram product, @cimamap added to it, gives an access token. It lasts 60 days and is refreshed by a scheduled job. It is a repository secret, never in the code.
-- Instagram fetches each picture or video from a public address, so the workflow puts the files on the site first. Pictures must be JPEG, at most 8 MB, between 4:5 and 1.91:1.
-- Reels, carousels and stories can be published, and the account's daily limit is read from the API (`content_publishing_limit`) rather than assumed.
+## Publishing through the API
+
+Step 2 uses the Instagram API with Instagram Login (Meta's [content publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/)), from GitHub Actions only: the app never calls Instagram.
+
+1. **Render.** Actions, *Instagram: render a post* (`.github/workflows/social-render.yml`), on `dev`, with the post's name and options as for `scripts/social.mjs`. If the live site's data is more than two hours old, it first starts *Update data and deploy* and waits for the new data, so a post never shows old snow. It then renders the post, keeps the files as an artifact of the run, and puts the pictures and videos on the `social-media` branch. The run's summary shows them.
+2. **Write the caption.** A session writes `social/posts/<folder>/caption.md` as for a post by hand, with a `## Publish` section, and pushes it to `dev`:
+
+   ````
+   ## Publish
+
+   ```json
+   { "type": "reel", "files": ["reel-9x16.mp4"], "cover": "cover-4x5.jpg", "at": "2026-12-10T18:30+01:00" }
+   ```
+   ````
+
+   `type` is `picture`, `carousel` (2 to 10 files), `reel` or `story`; `files` are in the post's folder, in the order shown, pictures JPEG and videos MP4; `cover` is only for reels; `at` is the planned time with its offset, at most five hours after the approval (left out: as soon as approved). The caption is the first code block under `## Caption` (stories have none), the alt text the code blocks under `## Alt text`, one per picture. `scripts/social/publish.mjs` checks all of it before anything goes out.
+3. **Approve.** Actions, *Instagram: publish a post* (`.github/workflows/social-publish.yml`), with the folder name. Its first job shows what would go out: the pictures, the caption and the time. The second runs in the `instagram` environment and waits until the owner approves it (*Review deployments*). Nothing reaches Instagram before that, whoever started the run, and a session never approves.
+4. **Publish.** After the approval, the job waits for the planned time, makes sure the site serves the files (the site serves the `social-media` branch at `cimamap.com/social/<folder>/`, and the job starts a deploy when it does not yet), checks the account's daily limit (`content_publishing_limit`), publishes, and adds the post's link under `## Posted` in its `caption.md` on `dev`, so `social/posts/` stays the log. If a run fails after the post went out, the next run finds it by its caption and only records it.
+
+The `social-media` branch is one commit without history, the posts of the last 45 days: the rendered files stay out of `dev` and `main`, as before.
+
+The access token lasts 60 days. *Instagram: refresh the token* (`.github/workflows/social-token.yml`) swaps it for a new one every Monday and opens an issue when that fails.
+
+### Setting up publishing
+
+Done once, by the owner:
+
+1. **Meta app.** At developers.facebook.com, *Create app*, use case *Manage messaging & content on Instagram*. Under *API setup with Instagram login*, add the account @cimamap (it must be a professional account, Creator or Business) and generate its access token, with the permissions `instagram_business_basic` and `instagram_business_content_publish`. The app can stay in development mode: it only posts to an account added to it.
+2. **Secrets** (Settings, Secrets and variables, Actions): `IG_ACCESS_TOKEN`, the token from step 1; `IG_USER_ID`, the account's id shown next to it; `SECRETS_TOKEN`, a fine-grained personal access token for this repository with *Secrets: read and write*, so the weekly refresh can store the new token.
+3. **Environment** (Settings, Environments, *New environment*): `instagram`, with the owner as *Required reviewer* and the branches `main` and `dev` allowed.
+4. The workflows run from `main` once `dev` is merged there: GitHub only offers *Run workflow* for workflows on the default branch.
 
 ## Setting up the account
 
