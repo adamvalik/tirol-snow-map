@@ -195,6 +195,7 @@ node scripts/social.mjs sun --mode year --place gardena        # true noon from 
 node scripts/social.mjs lifts --out social/posts/<date>-lifts  # Map trick: lifts and slopes in 3D over a few ski areas (reel)
 node scripts/social.mjs place --place dolomites               # Place: a turn around each mountain group, with the snow now (reel)
 node scripts/social.mjs place --place sella --turn 360        # a full orbit around one group
+node scripts/social.mjs timeline                              # Map trick: the days of the timeline, with the snow at 2,000 m (reel)
 node scripts/social.mjs share     # the share picture's release post: pictures made by the app's own share sheet (carousel and story)
 node scripts/social.mjs share --gpx ridge.gpx --tourday       # the same, with a track picture of our own GPX file
 ```
@@ -213,6 +214,7 @@ node scripts/social.mjs share --gpx ridge.gpx --tourday       # the same, with a
 | `sun` | `reel-9x16.mp4` | the sun and shade the app draws | 30 to 100 minutes: every frame waits for the shade |
 | `lifts` | `reel-9x16.mp4` | `areas.json` in the folder, the snow and the winter sports layer | about 40 minutes for five areas |
 | `place` | `reel-9x16.mp4` | `stations.json`, the snow from space (`snow.json`) | about 15 minutes for two stops |
+| `timeline` | `reel-9x16.mp4` | `history.json`, each day's stations and snow | about 15 minutes |
 | `share` | `1-cover.jpg` to `<n>-how.jpg` (3:4), `story-9x16.jpg` | the share sheet of the live site, with its data | a few minutes |
 
 Every post writes into `social/posts/<date>-<post>/` (`--out` for another folder; `track --depth` into `<date>-track-depth`, `place` into `<date>-place-<place>`, `sun` with a mode other than `day` into `<date>-sun-<mode>`). A reel also leaves `reel-end.jpg` (the last frame, the cover) and `reel-sheet.jpg` (a few frames to check). `data.json` keeps the numbers the post shows and when the data was made, so the caption can be checked against it; the pictures are not kept in git. `caption.md` is written by hand or by the session next to them and is kept, so the folder is the log of what was posted.
@@ -370,6 +372,13 @@ The place reel is the Place series, and the orbit around a summit: the camera tu
 - **`--turn 360`** is a full orbit, the idea of an orbit around a summit; with one stop, give it `--seconds 10` or more so it does not spin.
 
 Places (`--place`) and their stops are in `PLACES` and `STOPS` in `scripts/social/posts/place.mjs`: `dolomites` (the Sella, then the Geisler), `sella` and `geisler`. A new stop is one more entry in `STOPS`: the names, the highest summit and its height, the point to turn around, the zoom, the starting bearing, the tilt and how far it turns. The bearing is where the camera looks, so a turn from 150 to 210 goes round the north side looking south. Keep the zoom at 13.4 or more for the summits' detail, and render `--quick` first (about 3 minutes, `reel-sheet.jpg` has the start, the middle and the end of each stop).
+
+### The timeline reel
+
+The timeline reel runs through the app's days, from the first day of the timeline to today, while the camera turns over South Tyrol on the depth estimate, as in the weekend reel. The script taps each day in the app's own timeline and waits for its snow. At the bottom: the day, the typical snow at 2,000 m (the median of the stations within 250 m, `--height` for another) and a bar for each day, so a storm shows as a jump and a dry spell as a slow fall. It ends on "Two weeks back, three days ahead" and the address.
+
+- **Post it after a change people can see**: the depth colours come in bands (1, 5, 20, 50, 100, 200 cm), so 18 and 35 cm look alike from this far. A reel whose map hardly changes is only the bars. It works best a few days after a storm that came on bare ground, or when the snow melts away low down, while the day before is still in the timeline (14 days).
+- **`--per`** sets the seconds per day, 0.6 by default; the first day holds a little longer.
 
 ### The share post
 
