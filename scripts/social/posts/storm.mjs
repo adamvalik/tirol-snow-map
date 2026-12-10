@@ -22,9 +22,10 @@ export const usage = 'storm [--above 2000] [--where "On the main ridge"] [--no-t
 // The towns people know, so a viewer who does not know the terrain can tell where the snow falls.
 // The map's own town labels pick by population and tile, which left Leifers and Belluno at this
 // zoom, so the names are drawn as a layer of their own, bold enough to read over the snow.
-// Bruneck sits near the right edge of the reel, so its name goes to the left of its dot.
+// Bruneck sits near the right edge of the reel, so its name goes to the left of its dot, and
+// Brixen's too, so the two do not run into each other.
 const TOWNS = [
-  ['Bozen', 11.354, 46.498], ['Meran', 11.161, 46.671], ['Brixen', 11.657, 46.716],
+  ['Bozen', 11.354, 46.498], ['Meran', 11.161, 46.671], ['Brixen', 11.657, 46.716, 'right'],
   ['Bruneck', 11.936, 46.796, 'right'], ['Sterzing', 11.432, 46.893],
 ];
 
