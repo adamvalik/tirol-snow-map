@@ -200,7 +200,7 @@ node scripts/social.mjs timeline                              # Map trick: the d
 node scripts/social.mjs fromspace                             # Storm, part 3: before and after from space, wiped in (reel and cover)
 node scripts/social.mjs facts --topic faces                   # Comparison: north and south slopes, how much the satellite sees white
 node scripts/social.mjs facts --topic ferratas                # Facts: via ferratas and bivouacs under snow; also --topic depth, space
-node scripts/social.mjs history                               # Comparison: days with snow a winter by decade since 1950, against 1961–1990 (reel)
+node scripts/social.mjs history                               # Comparison: a square a winter since 1950, the 10 with the fewest snow days in orange (reel)
 node scripts/social.mjs share     # the share picture's release post: pictures made by the app's own share sheet (carousel and story)
 node scripts/social.mjs share --gpx ridge.gpx --tourday       # the same, with a track picture of our own GPX file
 ```
@@ -411,11 +411,15 @@ The stations carousel is its own post (`stations`).
 
 ### The history reel
 
-Snow over the decades, without alarm: a bar a decade since 1950 for how many more (blue) or fewer (brown) days a winter (November to April) had 5 cm of snow or more than the 1961–1990 average, at about 1,600 m (`--height 2000` or `1000` for the other cells). The bars come one after the other with their numbers; the end gives the last 10 winters against 1961–1990 at all three heights, in big numbers. The decade still running is labelled with its winters so far ("2020–25").
+Snow over the decades, without alarm: a square a winter since 1950, a row a decade, at about 1,600 m (`--height 2000` or `1000` for the other cells). The squares fill in pale, then the 10 winters with the fewest snow days (5 cm of snow or more, November to April) turn orange one by one, each with the year it started. The headline is the finding and stands from the first frame: how many of the 10 came after 2000, counted from the data. The end adds the address.
+
+- **Why squares**: the typical winter at 1,600 m has changed little, but very poor ones come more often, which an average a decade hides. One extreme winter is one square, so it cannot carry the message alone.
+- **Always name the height**: the count is 8 of 10 at about 1,600 m, 9 at 1,000 m, but only 5 at 2,000 m. At 1,600 m it is 6 to 8 for other limits of a snow day between 1 and 30 cm (`--threshold`).
+- **`--view bars`** is the earlier reel: a bar a decade for how many more (blue) or fewer (brown) snow days a winter than the 1961–1990 average, then the last 10 winters against it at all three heights, in big numbers. The decade still running is labelled with its winters so far ("2020–25").
 
 - **The data is a reanalysis**, ERA5-Land (Copernicus Climate Change Service), a weather model run over the past with the observations of the time, read from Open-Meteo's archive (`archive-api.open-meteo.com`, which a cloud session's network has to allow). It is not a station series.
 - **Its cells are about 9 km across**, so each height is a cell picked by its average height (`elevation=nan`), not a village, in `CELLS` in `scripts/social/posts/history.mjs`.
-- **Only the change is shown.** ERA5-Land's snow depths in the Alps run high, so a number of days would be wrong; the change against the cell's own average is what it gets right.
+- **Never a number of days.** ERA5-Land's snow depths in the Alps run high, so a number of days would be wrong; how a cell's winters compare with each other, or with its own average, is what it gets right.
 - **Read once**: the 76 winters cost about 6,000 of Open-Meteo's 10,000 free calls a day, so the answer is kept as `era5.json` in the post's folder, and a render with the same `--out` reuses it.
 - Glaciers are not in it: that needs the glacier inventories, which the map does not read.
 

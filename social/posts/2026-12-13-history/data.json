@@ -1182,6 +1182,54 @@
    ]
   }
  ],
+ "view": "squares",
+ "squares": {
+  "cell": "About 1,600 m",
+  "after": 2000,
+  "startedAfter": 8,
+  "poorest": [
+   {
+    "winter": 1953,
+    "days": 132
+   },
+   {
+    "winter": 1983,
+    "days": 137
+   },
+   {
+    "winter": 2001,
+    "days": 86
+   },
+   {
+    "winter": 2006,
+    "days": 131
+   },
+   {
+    "winter": 2011,
+    "days": 121
+   },
+   {
+    "winter": 2014,
+    "days": 131
+   },
+   {
+    "winter": 2015,
+    "days": 111
+   },
+   {
+    "winter": 2016,
+    "days": 72
+   },
+   {
+    "winter": 2024,
+    "days": 127
+   },
+   {
+    "winter": 2025,
+    "days": 114
+   }
+  ]
+ },
  "chart": {
   "cell": "About 1,600 m",
   "decades": [
@@ -1227,5 +1275,5 @@
    }
   ]
  },
- "seconds": 12.2
+ "seconds": 12
 }
