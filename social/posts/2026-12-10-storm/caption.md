@@ -51,3 +51,4 @@ Your mountain's forecast
 
 ## Posted
 
+- Thu 10 Dec 2026, 20:35. Insights on 13 Dec: 2,083 views, 1,717 reached, 8 likes, average watch 6.9 s, 50 % skipped in the first 3 s.
