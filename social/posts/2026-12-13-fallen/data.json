@@ -1,0 +1,65 @@
+{
+ "site": "https://cimamap.com/",
+ "stationsGeneratedAt": "2026-12-13T10:37:08.920Z",
+ "typical": {
+  "text": "40 to 70 cm",
+  "low": 40,
+  "high": 70,
+  "median": 55,
+  "where": "Langtaufers",
+  "regions": [
+   "Langtaufers"
+  ],
+  "stations": 2
+ },
+ "rows": [
+  {
+   "id": "euregio-linea:IT-32-BZ/04320SF",
+   "name": "Eurac S3 Oberetteshütte - Eurac S3 Rifugio Oberettes",
+   "elevation": 2680,
+   "snowChange72hCm": 84,
+   "snowDepthCm": 145,
+   "observedAt": "2026-12-13T09:00:00.000Z"
+  },
+  {
+   "id": "euregio-linea:ALBINA/TWAN2",
+   "name": "Wandspitze Schneestation",
+   "elevation": 2490,
+   "snowChange72hCm": 46,
+   "snowDepthCm": 87.8,
+   "observedAt": "2026-12-13T10:20:00.000Z"
+  },
+  {
+   "id": "euregio-linea:ALBINA/MIOH2",
+   "name": "Hochgasser Schneestation",
+   "elevation": 2850,
+   "snowChange72hCm": 43,
+   "snowDepthCm": 88.6,
+   "observedAt": "2026-12-13T10:20:00.000Z"
+  },
+  {
+   "id": "euregio-linea:ALBINA/FISS2",
+   "name": "Fiss Schneestation",
+   "elevation": 2097,
+   "snowChange72hCm": 37,
+   "snowDepthCm": 77.3,
+   "observedAt": "2026-12-13T10:20:00.000Z"
+  },
+  {
+   "id": "euregio-linea:ALBINA/KSPI2",
+   "name": "Kappl Spidur Alpe",
+   "elevation": 2205,
+   "snowChange72hCm": 37,
+   "snowDepthCm": 98.7,
+   "observedAt": "2026-12-13T10:20:00.000Z"
+  },
+  {
+   "id": "euregio-linea:ALBINA/SPLO2",
+   "name": "Plojen",
+   "elevation": 2065,
+   "snowChange72hCm": 37,
+   "snowDepthCm": 91.5,
+   "observedAt": "2026-12-13T10:20:00.000Z"
+  }
+ ]
+}
