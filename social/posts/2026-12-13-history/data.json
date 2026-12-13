@@ -1,0 +1,1231 @@
+{
+ "site": "https://cimamap.com/",
+ "source": "ERA5-Land via archive-api.open-meteo.com, daily snow_depth_max, elevation=nan (cell average height)",
+ "thresholdCm": 5,
+ "normal": [
+  1961,
+  1990
+ ],
+ "winters": "November to April",
+ "cells": [
+  {
+   "label": "About 2,000 m",
+   "heightM": 2069,
+   "lat": 46.5,
+   "lon": 11.800003,
+   "normalDays": 173,
+   "last10VsNormalDays": -11,
+   "lastWinter": 2025,
+   "winters": [
+    {
+     "winter": 1950,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1951,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1952,
+     "days": 174,
+     "diff": 1
+    },
+    {
+     "winter": 1953,
+     "days": 137,
+     "diff": -36
+    },
+    {
+     "winter": 1954,
+     "days": 150,
+     "diff": -23
+    },
+    {
+     "winter": 1955,
+     "days": 176,
+     "diff": 3
+    },
+    {
+     "winter": 1956,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1957,
+     "days": 175,
+     "diff": 2
+    },
+    {
+     "winter": 1958,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1959,
+     "days": 182,
+     "diff": 9
+    },
+    {
+     "winter": 1960,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1961,
+     "days": 178,
+     "diff": 5
+    },
+    {
+     "winter": 1962,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1963,
+     "days": 167,
+     "diff": -6
+    },
+    {
+     "winter": 1964,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1965,
+     "days": 172,
+     "diff": -1
+    },
+    {
+     "winter": 1966,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1967,
+     "days": 182,
+     "diff": 9
+    },
+    {
+     "winter": 1968,
+     "days": 170,
+     "diff": -3
+    },
+    {
+     "winter": 1969,
+     "days": 167,
+     "diff": -6
+    },
+    {
+     "winter": 1970,
+     "days": 169,
+     "diff": -4
+    },
+    {
+     "winter": 1971,
+     "days": 174,
+     "diff": 1
+    },
+    {
+     "winter": 1972,
+     "days": 171,
+     "diff": -2
+    },
+    {
+     "winter": 1973,
+     "days": 159,
+     "diff": -14
+    },
+    {
+     "winter": 1974,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1975,
+     "days": 175,
+     "diff": 2
+    },
+    {
+     "winter": 1976,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1977,
+     "days": 169,
+     "diff": -4
+    },
+    {
+     "winter": 1978,
+     "days": 156,
+     "diff": -17
+    },
+    {
+     "winter": 1979,
+     "days": 177,
+     "diff": 4
+    },
+    {
+     "winter": 1980,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1981,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1982,
+     "days": 169,
+     "diff": -4
+    },
+    {
+     "winter": 1983,
+     "days": 156,
+     "diff": -17
+    },
+    {
+     "winter": 1984,
+     "days": 167,
+     "diff": -6
+    },
+    {
+     "winter": 1985,
+     "days": 178,
+     "diff": 5
+    },
+    {
+     "winter": 1986,
+     "days": 167,
+     "diff": -6
+    },
+    {
+     "winter": 1987,
+     "days": 169,
+     "diff": -4
+    },
+    {
+     "winter": 1988,
+     "days": 161,
+     "diff": -12
+    },
+    {
+     "winter": 1989,
+     "days": 177,
+     "diff": 4
+    },
+    {
+     "winter": 1990,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1991,
+     "days": 178,
+     "diff": 5
+    },
+    {
+     "winter": 1992,
+     "days": 167,
+     "diff": -6
+    },
+    {
+     "winter": 1993,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 1994,
+     "days": 156,
+     "diff": -17
+    },
+    {
+     "winter": 1995,
+     "days": 159,
+     "diff": -14
+    },
+    {
+     "winter": 1996,
+     "days": 168,
+     "diff": -5
+    },
+    {
+     "winter": 1997,
+     "days": 173,
+     "diff": 0
+    },
+    {
+     "winter": 1998,
+     "days": 160,
+     "diff": -13
+    },
+    {
+     "winter": 1999,
+     "days": 177,
+     "diff": 4
+    },
+    {
+     "winter": 2000,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 2001,
+     "days": 170,
+     "diff": -3
+    },
+    {
+     "winter": 2002,
+     "days": 164,
+     "diff": -9
+    },
+    {
+     "winter": 2003,
+     "days": 182,
+     "diff": 9
+    },
+    {
+     "winter": 2004,
+     "days": 172,
+     "diff": -1
+    },
+    {
+     "winter": 2005,
+     "days": 161,
+     "diff": -12
+    },
+    {
+     "winter": 2006,
+     "days": 141,
+     "diff": -32
+    },
+    {
+     "winter": 2007,
+     "days": 173,
+     "diff": 0
+    },
+    {
+     "winter": 2008,
+     "days": 173,
+     "diff": 0
+    },
+    {
+     "winter": 2009,
+     "days": 180,
+     "diff": 7
+    },
+    {
+     "winter": 2010,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 2011,
+     "days": 141,
+     "diff": -32
+    },
+    {
+     "winter": 2012,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 2013,
+     "days": 173,
+     "diff": 0
+    },
+    {
+     "winter": 2014,
+     "days": 164,
+     "diff": -9
+    },
+    {
+     "winter": 2015,
+     "days": 131,
+     "diff": -42
+    },
+    {
+     "winter": 2016,
+     "days": 104,
+     "diff": -69
+    },
+    {
+     "winter": 2017,
+     "days": 177,
+     "diff": 4
+    },
+    {
+     "winter": 2018,
+     "days": 165,
+     "diff": -8
+    },
+    {
+     "winter": 2019,
+     "days": 177,
+     "diff": 4
+    },
+    {
+     "winter": 2020,
+     "days": 150,
+     "diff": -23
+    },
+    {
+     "winter": 2021,
+     "days": 181,
+     "diff": 8
+    },
+    {
+     "winter": 2022,
+     "days": 167,
+     "diff": -6
+    },
+    {
+     "winter": 2023,
+     "days": 180,
+     "diff": 7
+    },
+    {
+     "winter": 2024,
+     "days": 161,
+     "diff": -12
+    },
+    {
+     "winter": 2025,
+     "days": 157,
+     "diff": -16
+    }
+   ]
+  },
+  {
+   "label": "About 1,600 m",
+   "heightM": 1602,
+   "lat": 46.5,
+   "lon": 11.600006,
+   "normalDays": 167,
+   "last10VsNormalDays": -19,
+   "lastWinter": 2025,
+   "winters": [
+    {
+     "winter": 1950,
+     "days": 181,
+     "diff": 14
+    },
+    {
+     "winter": 1951,
+     "days": 139,
+     "diff": -28
+    },
+    {
+     "winter": 1952,
+     "days": 168,
+     "diff": 1
+    },
+    {
+     "winter": 1953,
+     "days": 132,
+     "diff": -35
+    },
+    {
+     "winter": 1954,
+     "days": 145,
+     "diff": -22
+    },
+    {
+     "winter": 1955,
+     "days": 139,
+     "diff": -28
+    },
+    {
+     "winter": 1956,
+     "days": 181,
+     "diff": 14
+    },
+    {
+     "winter": 1957,
+     "days": 153,
+     "diff": -14
+    },
+    {
+     "winter": 1958,
+     "days": 176,
+     "diff": 9
+    },
+    {
+     "winter": 1959,
+     "days": 182,
+     "diff": 15
+    },
+    {
+     "winter": 1960,
+     "days": 174,
+     "diff": 7
+    },
+    {
+     "winter": 1961,
+     "days": 178,
+     "diff": 11
+    },
+    {
+     "winter": 1962,
+     "days": 181,
+     "diff": 14
+    },
+    {
+     "winter": 1963,
+     "days": 161,
+     "diff": -6
+    },
+    {
+     "winter": 1964,
+     "days": 181,
+     "diff": 14
+    },
+    {
+     "winter": 1965,
+     "days": 171,
+     "diff": 4
+    },
+    {
+     "winter": 1966,
+     "days": 181,
+     "diff": 14
+    },
+    {
+     "winter": 1967,
+     "days": 172,
+     "diff": 5
+    },
+    {
+     "winter": 1968,
+     "days": 167,
+     "diff": 0
+    },
+    {
+     "winter": 1969,
+     "days": 158,
+     "diff": -9
+    },
+    {
+     "winter": 1970,
+     "days": 168,
+     "diff": 1
+    },
+    {
+     "winter": 1971,
+     "days": 174,
+     "diff": 7
+    },
+    {
+     "winter": 1972,
+     "days": 166,
+     "diff": -1
+    },
+    {
+     "winter": 1973,
+     "days": 142,
+     "diff": -25
+    },
+    {
+     "winter": 1974,
+     "days": 181,
+     "diff": 14
+    },
+    {
+     "winter": 1975,
+     "days": 170,
+     "diff": 3
+    },
+    {
+     "winter": 1976,
+     "days": 179,
+     "diff": 12
+    },
+    {
+     "winter": 1977,
+     "days": 161,
+     "diff": -6
+    },
+    {
+     "winter": 1978,
+     "days": 156,
+     "diff": -11
+    },
+    {
+     "winter": 1979,
+     "days": 177,
+     "diff": 10
+    },
+    {
+     "winter": 1980,
+     "days": 164,
+     "diff": -3
+    },
+    {
+     "winter": 1981,
+     "days": 181,
+     "diff": 14
+    },
+    {
+     "winter": 1982,
+     "days": 160,
+     "diff": -7
+    },
+    {
+     "winter": 1983,
+     "days": 137,
+     "diff": -30
+    },
+    {
+     "winter": 1984,
+     "days": 166,
+     "diff": -1
+    },
+    {
+     "winter": 1985,
+     "days": 170,
+     "diff": 3
+    },
+    {
+     "winter": 1986,
+     "days": 153,
+     "diff": -14
+    },
+    {
+     "winter": 1987,
+     "days": 159,
+     "diff": -8
+    },
+    {
+     "winter": 1988,
+     "days": 138,
+     "diff": -29
+    },
+    {
+     "winter": 1989,
+     "days": 173,
+     "diff": 6
+    },
+    {
+     "winter": 1990,
+     "days": 172,
+     "diff": 5
+    },
+    {
+     "winter": 1991,
+     "days": 169,
+     "diff": 2
+    },
+    {
+     "winter": 1992,
+     "days": 156,
+     "diff": -11
+    },
+    {
+     "winter": 1993,
+     "days": 158,
+     "diff": -9
+    },
+    {
+     "winter": 1994,
+     "days": 143,
+     "diff": -24
+    },
+    {
+     "winter": 1995,
+     "days": 141,
+     "diff": -26
+    },
+    {
+     "winter": 1996,
+     "days": 168,
+     "diff": 1
+    },
+    {
+     "winter": 1997,
+     "days": 173,
+     "diff": 6
+    },
+    {
+     "winter": 1998,
+     "days": 149,
+     "diff": -18
+    },
+    {
+     "winter": 1999,
+     "days": 172,
+     "diff": 5
+    },
+    {
+     "winter": 2000,
+     "days": 181,
+     "diff": 14
+    },
+    {
+     "winter": 2001,
+     "days": 86,
+     "diff": -81
+    },
+    {
+     "winter": 2002,
+     "days": 159,
+     "diff": -8
+    },
+    {
+     "winter": 2003,
+     "days": 182,
+     "diff": 15
+    },
+    {
+     "winter": 2004,
+     "days": 153,
+     "diff": -14
+    },
+    {
+     "winter": 2005,
+     "days": 156,
+     "diff": -11
+    },
+    {
+     "winter": 2006,
+     "days": 131,
+     "diff": -36
+    },
+    {
+     "winter": 2007,
+     "days": 173,
+     "diff": 6
+    },
+    {
+     "winter": 2008,
+     "days": 172,
+     "diff": 5
+    },
+    {
+     "winter": 2009,
+     "days": 180,
+     "diff": 13
+    },
+    {
+     "winter": 2010,
+     "days": 176,
+     "diff": 9
+    },
+    {
+     "winter": 2011,
+     "days": 121,
+     "diff": -46
+    },
+    {
+     "winter": 2012,
+     "days": 166,
+     "diff": -1
+    },
+    {
+     "winter": 2013,
+     "days": 167,
+     "diff": 0
+    },
+    {
+     "winter": 2014,
+     "days": 131,
+     "diff": -36
+    },
+    {
+     "winter": 2015,
+     "days": 111,
+     "diff": -56
+    },
+    {
+     "winter": 2016,
+     "days": 72,
+     "diff": -95
+    },
+    {
+     "winter": 2017,
+     "days": 177,
+     "diff": 10
+    },
+    {
+     "winter": 2018,
+     "days": 153,
+     "diff": -14
+    },
+    {
+     "winter": 2019,
+     "days": 175,
+     "diff": 8
+    },
+    {
+     "winter": 2020,
+     "days": 150,
+     "diff": -17
+    },
+    {
+     "winter": 2021,
+     "days": 169,
+     "diff": 2
+    },
+    {
+     "winter": 2022,
+     "days": 161,
+     "diff": -6
+    },
+    {
+     "winter": 2023,
+     "days": 174,
+     "diff": 7
+    },
+    {
+     "winter": 2024,
+     "days": 127,
+     "diff": -40
+    },
+    {
+     "winter": 2025,
+     "days": 114,
+     "diff": -53
+    }
+   ]
+  },
+  {
+   "label": "About 1,000 m",
+   "heightM": 1052,
+   "lat": 46.600006,
+   "lon": 11.199997,
+   "normalDays": 168,
+   "last10VsNormalDays": -22,
+   "lastWinter": 2025,
+   "winters": [
+    {
+     "winter": 1950,
+     "days": 177,
+     "diff": 9
+    },
+    {
+     "winter": 1951,
+     "days": 171,
+     "diff": 3
+    },
+    {
+     "winter": 1952,
+     "days": 167,
+     "diff": -1
+    },
+    {
+     "winter": 1953,
+     "days": 132,
+     "diff": -36
+    },
+    {
+     "winter": 1954,
+     "days": 155,
+     "diff": -13
+    },
+    {
+     "winter": 1955,
+     "days": 143,
+     "diff": -25
+    },
+    {
+     "winter": 1956,
+     "days": 172,
+     "diff": 4
+    },
+    {
+     "winter": 1957,
+     "days": 158,
+     "diff": -10
+    },
+    {
+     "winter": 1958,
+     "days": 146,
+     "diff": -22
+    },
+    {
+     "winter": 1959,
+     "days": 182,
+     "diff": 14
+    },
+    {
+     "winter": 1960,
+     "days": 169,
+     "diff": 1
+    },
+    {
+     "winter": 1961,
+     "days": 178,
+     "diff": 10
+    },
+    {
+     "winter": 1962,
+     "days": 181,
+     "diff": 13
+    },
+    {
+     "winter": 1963,
+     "days": 162,
+     "diff": -6
+    },
+    {
+     "winter": 1964,
+     "days": 163,
+     "diff": -5
+    },
+    {
+     "winter": 1965,
+     "days": 169,
+     "diff": 1
+    },
+    {
+     "winter": 1966,
+     "days": 181,
+     "diff": 13
+    },
+    {
+     "winter": 1967,
+     "days": 182,
+     "diff": 14
+    },
+    {
+     "winter": 1968,
+     "days": 167,
+     "diff": -1
+    },
+    {
+     "winter": 1969,
+     "days": 168,
+     "diff": 0
+    },
+    {
+     "winter": 1970,
+     "days": 168,
+     "diff": 0
+    },
+    {
+     "winter": 1971,
+     "days": 174,
+     "diff": 6
+    },
+    {
+     "winter": 1972,
+     "days": 171,
+     "diff": 3
+    },
+    {
+     "winter": 1973,
+     "days": 162,
+     "diff": -6
+    },
+    {
+     "winter": 1974,
+     "days": 181,
+     "diff": 13
+    },
+    {
+     "winter": 1975,
+     "days": 170,
+     "diff": 2
+    },
+    {
+     "winter": 1976,
+     "days": 181,
+     "diff": 13
+    },
+    {
+     "winter": 1977,
+     "days": 163,
+     "diff": -5
+    },
+    {
+     "winter": 1978,
+     "days": 156,
+     "diff": -12
+    },
+    {
+     "winter": 1979,
+     "days": 177,
+     "diff": 9
+    },
+    {
+     "winter": 1980,
+     "days": 156,
+     "diff": -12
+    },
+    {
+     "winter": 1981,
+     "days": 181,
+     "diff": 13
+    },
+    {
+     "winter": 1982,
+     "days": 170,
+     "diff": 2
+    },
+    {
+     "winter": 1983,
+     "days": 156,
+     "diff": -12
+    },
+    {
+     "winter": 1984,
+     "days": 162,
+     "diff": -6
+    },
+    {
+     "winter": 1985,
+     "days": 173,
+     "diff": 5
+    },
+    {
+     "winter": 1986,
+     "days": 152,
+     "diff": -16
+    },
+    {
+     "winter": 1987,
+     "days": 166,
+     "diff": -2
+    },
+    {
+     "winter": 1988,
+     "days": 148,
+     "diff": -20
+    },
+    {
+     "winter": 1989,
+     "days": 145,
+     "diff": -23
+    },
+    {
+     "winter": 1990,
+     "days": 174,
+     "diff": 6
+    },
+    {
+     "winter": 1991,
+     "days": 170,
+     "diff": 2
+    },
+    {
+     "winter": 1992,
+     "days": 156,
+     "diff": -12
+    },
+    {
+     "winter": 1993,
+     "days": 157,
+     "diff": -11
+    },
+    {
+     "winter": 1994,
+     "days": 138,
+     "diff": -30
+    },
+    {
+     "winter": 1995,
+     "days": 151,
+     "diff": -17
+    },
+    {
+     "winter": 1996,
+     "days": 169,
+     "diff": 1
+    },
+    {
+     "winter": 1997,
+     "days": 171,
+     "diff": 3
+    },
+    {
+     "winter": 1998,
+     "days": 156,
+     "diff": -12
+    },
+    {
+     "winter": 1999,
+     "days": 172,
+     "diff": 4
+    },
+    {
+     "winter": 2000,
+     "days": 181,
+     "diff": 13
+    },
+    {
+     "winter": 2001,
+     "days": 115,
+     "diff": -53
+    },
+    {
+     "winter": 2002,
+     "days": 163,
+     "diff": -5
+    },
+    {
+     "winter": 2003,
+     "days": 182,
+     "diff": 14
+    },
+    {
+     "winter": 2004,
+     "days": 136,
+     "diff": -32
+    },
+    {
+     "winter": 2005,
+     "days": 157,
+     "diff": -11
+    },
+    {
+     "winter": 2006,
+     "days": 125,
+     "diff": -43
+    },
+    {
+     "winter": 2007,
+     "days": 173,
+     "diff": 5
+    },
+    {
+     "winter": 2008,
+     "days": 174,
+     "diff": 6
+    },
+    {
+     "winter": 2009,
+     "days": 169,
+     "diff": 1
+    },
+    {
+     "winter": 2010,
+     "days": 165,
+     "diff": -3
+    },
+    {
+     "winter": 2011,
+     "days": 129,
+     "diff": -39
+    },
+    {
+     "winter": 2012,
+     "days": 179,
+     "diff": 11
+    },
+    {
+     "winter": 2013,
+     "days": 174,
+     "diff": 6
+    },
+    {
+     "winter": 2014,
+     "days": 140,
+     "diff": -28
+    },
+    {
+     "winter": 2015,
+     "days": 101,
+     "diff": -67
+    },
+    {
+     "winter": 2016,
+     "days": 86,
+     "diff": -82
+    },
+    {
+     "winter": 2017,
+     "days": 176,
+     "diff": 8
+    },
+    {
+     "winter": 2018,
+     "days": 155,
+     "diff": -13
+    },
+    {
+     "winter": 2019,
+     "days": 178,
+     "diff": 10
+    },
+    {
+     "winter": 2020,
+     "days": 150,
+     "diff": -18
+    },
+    {
+     "winter": 2021,
+     "days": 159,
+     "diff": -9
+    },
+    {
+     "winter": 2022,
+     "days": 134,
+     "diff": -34
+    },
+    {
+     "winter": 2023,
+     "days": 181,
+     "diff": 13
+    },
+    {
+     "winter": 2024,
+     "days": 119,
+     "diff": -49
+    },
+    {
+     "winter": 2025,
+     "days": 119,
+     "diff": -49
+    }
+   ]
+  }
+ ],
+ "chart": {
+  "cell": "About 1,600 m",
+  "decades": [
+   {
+    "decade": "1950s",
+    "winters": 10,
+    "meanDiffDays": -7
+   },
+   {
+    "decade": "1960s",
+    "winters": 10,
+    "meanDiffDays": 6
+   },
+   {
+    "decade": "1970s",
+    "winters": 10,
+    "meanDiffDays": 1
+   },
+   {
+    "decade": "1980s",
+    "winters": 10,
+    "meanDiffDays": -6
+   },
+   {
+    "decade": "1990s",
+    "winters": 10,
+    "meanDiffDays": -6
+   },
+   {
+    "decade": "2000s",
+    "winters": 10,
+    "meanDiffDays": -9
+   },
+   {
+    "decade": "2010s",
+    "winters": 10,
+    "meanDiffDays": -22
+   },
+   {
+    "decade": "2020–25",
+    "winters": 6,
+    "meanDiffDays": -17
+   }
+  ]
+ },
+ "seconds": 12.2
+}
