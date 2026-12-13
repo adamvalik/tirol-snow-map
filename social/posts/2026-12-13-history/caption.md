@@ -1,28 +1,28 @@
 # Snow over the decades, 13 Dec
 
-A general post for a Sunday between storms: how many more or fewer days a winter have snow on the ground in South Tyrol than the 1961–1990 average, a bar a decade since 1950 at about 1,600 m, then the last 10 winters at three heights (`docs/social.md`, The history reel). Only changes are shown, never a number of days: ERA5-Land's depths in the Alps run high.
+A general post for a Sunday between storms: one square for each winter since 1950 at about 1,600 m in South Tyrol, and the 10 with the fewest days of snow on the ground light up in orange. 8 of them started after 2000 (`docs/social.md`, The history reel). No numbers of days on screen: ERA5-Land's depths in the Alps run high, so only the order of the winters is used.
 
-- **Format**: reel, 9:16, 12.2 s (`reel-9x16.mp4`, also in `~/Desktop/cima-2026-12-13-history/` on the Mac). No cover or story picture: the end frame is the cover, and the reel goes to the story
+- **Format**: reel, 9:16, 12.0 s (`reel-9x16.mp4`; on the Mac it is `~/Desktop/cima-2026-12-13-history/reel-squares-9x16.mp4`, not the older `reel-9x16.mp4` with the bars). The end frame is the cover, and the reel goes to the story
 - **Post**: Sun 13 Dec 2026, afternoon or evening
-- **Made with**: `node scripts/social.mjs history --out social/posts/2026-12-13-history`, Sun 13 Dec, from ERA5-Land through Open-Meteo's archive (daily snow depth, 5 cm or more counts as a snow day, November to April). At about 1,600 m: 1950s −7, 1960s +6, 1970s +1, 1980s −6, 1990s −6, 2000s −9, 2010s −22, 2020s so far −17 days a winter. Last 10 winters: −11 at about 2,000 m, −19 at about 1,600 m, −22 at about 1,000 m (`data.json`). One very poor winter (72 days at 1,600 m against 167 on average) weighs a lot in the last ten; without it they would be about −4, −11 and −16
+- **Made with**: `node scripts/social.mjs history --out social/posts/2026-12-13-history`, Sun 13 Dec, from ERA5-Land through Open-Meteo's archive (daily snow depth, 5 cm or more counts as a snow day, November to April), the cell at about 1,600 m. The 10 poorest winters, by the year they started: 1953, 1983, 2001, 2006, 2011, 2014, 2015, 2016, 2024, 2025 (`data.json`). 8 of 10 with a 5 or 10 cm limit, 6 to 8 for limits from 1 to 30 cm; 9 of 10 at about 1,000 m, 5 of 10 at about 2,000 m, so the post says 1,600 m
 
 ## Caption
 
 ```
-How many days a winter South Tyrol has snow on the ground, decade by decade since 1950.
+8 of the 10 winters with the fewest snow days since 1950 came after 2000. At about 1,600 m in South Tyrol.
 
-At about 1,600 m, the 2010s had about 22 fewer days with snow than the 1961–1990 average, and the 2020s so far 17 fewer. The 1950s were below average too, so it is not a straight line, and one very poor winter weighs a lot in the last ten.
+Each square is a winter, November to April. The orange ones had the fewest days with snow on the ground. The 25 winters since 2001 are a third of the record, but 8 of the poorest 10.
 
-The last 10 winters against 1961–1990: about 11 fewer days at 2,000 m, 19 fewer at 1,600 m, 22 fewer at 1,000 m.
+A typical winter has not changed that much. Very poor ones come far more often.
 
-From ERA5-Land, a weather model run over the past (Copernicus, via Open-Meteo), for three cells about 9 km across, not station measurements. A day counts with at least 5 cm, November to April.
+From ERA5-Land, a weather model run over the past (Copernicus, via Open-Meteo), for one cell about 9 km across, not station measurements. A day counts with at least 5 cm. The year is when the winter started.
 
-This winter's snow, day by day: cimamap.com
+How is this winter going? The snow now, day by day: cimamap.com
 
 Not for avalanche decisions: avalanche.report.
 
-Schneetage seit 1950: in den letzten zehn Wintern deutlich weniger als 1961–1990.
-Giorni di neve dal 1950: negli ultimi dieci inverni molti meno che nel 1961–1990.
+8 der 10 schneeärmsten Winter seit 1950 waren nach 2000 – in Südtirol auf etwa 1.600 m.
+8 dei 10 inverni con meno neve dal 1950 sono dopo il 2000 – in Alto Adige a circa 1.600 m.
 
 #südtirol #altoadige #snow #alps #climate
 ```
@@ -30,7 +30,7 @@ Giorni di neve dal 1950: negli ultimi dieci inverni molti meno che nel 1961–19
 ## Settings
 
 - **Music**: calm, thoughtful, instrumental, no lyrics; search "calm piano", "reflective ambient" or "documentary". Volume about 30 %
-- **Cover**: the end frame with the three numbers; check it in the 3:4 grid crop
+- **Cover**: the end frame with the orange squares; check it in the 3:4 grid crop
 - **Location**: South Tyrol (Südtirol)
 - **Topics**: Nature, Weather, Travel, where offered
 - **Share to feed**: on
@@ -48,7 +48,7 @@ https://cimamap.com/?ref=ig-story
 The sticker's text:
 
 ```
-This winter's snow
+How is this winter going?
 ```
 
 ## Posted
