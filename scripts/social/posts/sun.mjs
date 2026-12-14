@@ -4,11 +4,14 @@
 //          sunrise     the first light on the summits, slowly
 //          sunset      the last light on the summits, slowly
 //          year        true noon from 21 June to 21 December: the shade grows
-//   --place NAME       dolomites (default), ortler, meran, gardena; see SUN_PLACES
+//   --place NAME       dolomites (default), ortler, meran, gardena, blumau; see SUN_PLACES
 //   --date YYYY-MM-DD  the day, default today; for year only its year counts
 //   --seconds S        length of the reel, default 12
 //   --layers LIST      the app's layers, default sun,basemap,hillshade,relief,labels (no snow:
 //                      the app draws the shade under the snow cells)
+//   --labels KIND      the map's names: summits (default) or local (also the villages)
+//   --title, --sub     the text on top, instead of the mode's own ("<br>" breaks a line)
+//   --end, --end-line  the text of the last seconds, instead of "Any day, any time"
 // Slow: every frame waits for the app's finer shade. Render --quick first. docs/social.md,
 // "The sun reel", has the places, the log messages and how to add a place.
 
@@ -17,7 +20,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { QUICK, SITE, TERRAIN, TZ, arg, brand, fly, frame, mapPage, today } from '../core.mjs';
 
-export const usage = 'sun [--mode day|sunrise|sunset|year] [--place NAME] [--date YYYY-MM-DD] [--seconds S] [--layers LIST]';
+export const usage = 'sun [--mode day|sunrise|sunset|year] [--place NAME] [--date YYYY-MM-DD] [--seconds S] [--layers LIST] [--labels summits|local] [--title T] [--sub T] [--end T] [--end-line T]';
 // Every mode but day goes into its own folder.
 export const variant = () => (arg('mode', 'day') !== 'day' ? `-${arg('mode')}` : '');
 
@@ -31,6 +34,9 @@ export async function run({ outDir }) {
     gardena: { name: 'Val Gardena / Gröden', cams: [[12.6, 46.59, 11.63, 120, 62], [12.6, 46.585, 11.68, 150, 62]] },
     ortler: { name: 'Ortler, Vinschgau', cams: [[12.3, 46.545, 10.5, 160, 62], [12.3, 46.53, 10.53, 190, 62]] },
     meran: { name: 'Meran / Merano', cams: [[11.9, 46.71, 11.12, 150, 60], [11.9, 46.7, 11.17, 175, 60]] },
+    // Closer than the others, about 6 km across: the Eisack gorge, where Blumau stays in the
+    // shade of the slope to its south for weeks in winter. Looks south, over the sunny Ritten side.
+    blumau: { name: 'Blumau / Prato all\'Isarco', cams: [[13.6, 46.5, 11.442, 172, 60], [13.6, 46.498, 11.451, 188, 60]] },
   };
   const MODE = arg('mode', 'day');
   if (!['day', 'sunrise', 'sunset', 'year'].includes(MODE)) throw new Error('--mode is day, sunrise, sunset or year');
@@ -101,7 +107,7 @@ export async function run({ outDir }) {
   const t0 = Date.now();
   const shots = await fly({
     hash: `#map=11/${lat.toFixed(4)}/${lon.toFixed(4)}/0/60&layers=${arg('layers', `sun,basemap,${TERRAIN},labels`)}&sun=${new Date(tFrames[0]).toISOString().slice(0, 16)}Z`,
-    size: [1080, 1920], cameras, labels: 'summits', textScale: 1.5,
+    size: [1080, 1920], cameras, labels: arg('labels', 'summits'), textScale: 1.5,
     before: async (i) => {
       const t = tFrames[i];
       const s = sunAt(t);
@@ -162,11 +168,12 @@ export async function run({ outDir }) {
   const sunCredit = '© OpenStreetMap contributors, © Mapterhorn. Clear sky assumed; no trees or buildings in the terrain.';
   const dayText = (ymd) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
   const dm = (ymd) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
-  const head = MODE === 'year'
+  const own = MODE === 'year'
     ? { title: 'The sun at noon,<br>June to December', sub: place.name }
     : MODE === 'sunrise' || MODE === 'sunset'
       ? { title: MODE === 'sunrise' ? 'First light<br>on the summits' : 'Last light<br>on the summits', sub: `${place.name}, ${dayText(date)}` }
       : { title: 'Sun and shade,<br>through a day', sub: `${place.name}, ${dayText(date)}` };
+  const head = { title: arg('title', own.title), sub: arg('sub', own.sub) };
   // A bar for the time shown: the day (night, light, night) with the sun on it.
   const bar = (f, gradient, left, right) => `<div style="margin-top:30px;position:relative;height:18px;border-radius:9px;background:${gradient}">
       <div style="position:absolute;top:50%;left:${(f * 100).toFixed(2)}%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#ffd35c;border:4px solid #fff;box-shadow:0 0 22px rgba(255,200,80,.9)"></div></div>
@@ -192,8 +199,8 @@ export async function run({ outDir }) {
       <div class="dim" style="font-size:34px;margin-top:14px">${sunLine(s)}</div>${rise}
       ${MODE === 'day' ? bar((t - range[0]) / (range[1] - range[0]), dayGradient, `Sunrise ${clock(sunrise)}`, `Sunset ${clock(sunset)}`) : ''}`;
   };
-  const END = `<div class="title white" style="font-size:66px;margin-bottom:16px">${MODE === 'year' ? 'Any day of the year' : 'Any day, any time'}</div>
-    <div class="dim" style="font-size:34px;margin-bottom:34px">The real ridges cast the shade.<br>Try it on your mountain.</div>${brand(1.25)}`;
+  const END = `<div class="title white" style="font-size:66px;margin-bottom:16px">${arg('end', MODE === 'year' ? 'Any day of the year' : 'Any day, any time')}</div>
+    <div class="dim" style="font-size:34px;margin-bottom:34px">${arg('end-line', 'The real ridges cast the shade.<br>Try it on your mountain.')}</div>${brand(1.25)}`;
 
   const tmp = path.join(outDir, '.reel');
   await rm(tmp, { recursive: true, force: true });
