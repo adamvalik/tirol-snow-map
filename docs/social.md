@@ -342,6 +342,7 @@ Options:
 | `--labels KIND` | The map's names: `summits`, or `local` with the villages too | `summits` |
 | `--title`, `--sub` | The text on top (`<br>` breaks a line) | the mode's own |
 | `--end`, `--end-line` | The two lines of the end | "Any day, any time" and its line |
+| `--mark LON,LAT,NAME` | A ring and a name on one place in every frame; the map's own names give way to each other as the camera turns, so a reel about one village marks it | none |
 
 A village in the shade: a claim like "no sun until the end of January" comes from the app's own skyline (as in "Sunrise, sunset and shade here", `shared/horizon.ts`), traced at points across the village, not at one point, because the dates change from one end of a village to the other. The caption gives the middle of them and says that some parts wait longer. `social/posts/2026-12-14-sun-blumau/caption.md` has how it was done for Blumau.
 
@@ -358,7 +359,7 @@ Asking a session, for example:
 - "Make the sun reel for the shortest day in Val Gardena." (`sun --mode day --place gardena --date 2026-12-21`)
 - "Show how the shade grows towards winter." (`sun --mode year --place gardena`)
 - "Add a place for the Rosengarten at sunset." (a new line in `SUN_PLACES`, rendered `--quick` first)
-- "Make a reel of a village that gets no sun in winter." (a new place over the village, `--labels local`, and its own `--title` and `--end`)
+- "Make a reel of a village that gets no sun in winter." (a new place over the village, `--mark` on it, and its own `--title` and `--end`)
 
 ### The lifts reel
 

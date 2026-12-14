@@ -12,6 +12,8 @@
 //   --labels KIND      the map's names: summits (default) or local (also the villages)
 //   --title, --sub     the text on top, instead of the mode's own ("<br>" breaks a line)
 //   --end, --end-line  the text of the last seconds, instead of "Any day, any time"
+//   --mark LON,LAT,NAME  a ring and a name on one place, in every frame (the map's own
+//                      names give way to each other as the camera turns)
 // Slow: every frame waits for the app's finer shade. Render --quick first. docs/social.md,
 // "The sun reel", has the places, the log messages and how to add a place.
 
@@ -20,7 +22,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { QUICK, SITE, TERRAIN, TZ, arg, brand, fly, frame, mapPage, today } from '../core.mjs';
 
-export const usage = 'sun [--mode day|sunrise|sunset|year] [--place NAME] [--date YYYY-MM-DD] [--seconds S] [--layers LIST] [--labels summits|local] [--title T] [--sub T] [--end T] [--end-line T]';
+export const usage = 'sun [--mode day|sunrise|sunset|year] [--place NAME] [--date YYYY-MM-DD] [--seconds S] [--layers LIST] [--labels summits|local] [--title T] [--sub T] [--end T] [--end-line T] [--mark LON,LAT,NAME]';
 // Every mode but day goes into its own folder.
 export const variant = () => (arg('mode', 'day') !== 'day' ? `-${arg('mode')}` : '');
 
@@ -104,6 +106,9 @@ export async function run({ outDir }) {
     if (m.text().startsWith('Shadows:')) throw new Error(`The shade failed in the page: ${m.text()}`);
   });
   const workerMs = [];
+  const [markLon, markLat, ...markName] = arg('mark', '').split(',');
+  const mark = markName.length ? { at: [Number(markLon), Number(markLat)], name: markName.join(',') } : null;
+  const markAt = [];
   const t0 = Date.now();
   const shots = await fly({
     hash: `#map=11/${lat.toFixed(4)}/${lon.toFixed(4)}/0/60&layers=${arg('layers', `sun,basemap,${TERRAIN},labels`)}&sun=${new Date(tFrames[0]).toISOString().slice(0, 16)}Z`,
@@ -122,10 +127,13 @@ export async function run({ outDir }) {
       lastKey = key;
       const day = localDay(t);
       const r = await mapPage.evaluate(
-        async ({ cam: [zoom, la, lo, bearing, pitch], t, day, expect, first }) => {
+        async ({ cam: [zoom, la, lo, bearing, pitch], t, day, expect, first, mark }) => {
           const map = window.__snowmap.map;
           map.jumpTo({ center: [lo, la], zoom: zoom - 1, bearing, pitch });
-          if (!expect) return { n: 0, ms: 0 };
+          // Where the marked place is on the export (twice the CSS pixels), on the terrain.
+          const p = mark && map.project(mark);
+          const at = p && [p.x * 2, p.y * 2];
+          if (!expect) return { n: 0, ms: 0, at };
           // The slider's quick shade comes first and leaves out the finer grid; the shot waits for
           // the finer one (its layer shown), or, where there is none (all in shade), for a quiet spell.
           const fine = () => map.getLayoutProperty('sun-shadows-detail', 'visibility') === 'visible';
@@ -153,10 +161,11 @@ export async function run({ outDir }) {
             if (n && performance.now() - last > (fine() ? 150 : 2500)) break;
           }
           obs.disconnect();
-          return { n, ms: Math.round(performance.now() - start), worker: Number(document.body.dataset.shadowMs) };
+          return { n, ms: Math.round(performance.now() - start), worker: Number(document.body.dataset.shadowMs), at };
         },
-        { cam: cameras[i], t, day, expect, first: i === 0 },
+        { cam: cameras[i], t, day, expect, first: i === 0, mark: mark?.at },
       );
+      markAt[i] = r.at;
       if (expect && r.n === 0) console.log(`frame ${i}: no shade drawn in ${r.ms} ms`);
       if (r.worker) workerMs.push(r.worker);
       if (i % 25 === 0) console.log(`frame ${i}/${count}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
@@ -219,7 +228,9 @@ export async function run({ outDir }) {
       </div>
       <div class="abs scrim" style="height:${end ? 900 : 820}px;background:linear-gradient(rgba(12,22,34,0),rgba(12,22,34,.78) 28%,rgba(12,22,34,.92))"></div>
       <div class="abs" style="left:80px;right:180px;bottom:430px;opacity:${alpha}">${end ? END : bottom(i)}</div>
-      <div class="abs dim" style="left:80px;right:180px;bottom:350px;font-size:17px">${sunCredit}</div>`, { transparent: true });
+      <div class="abs dim" style="left:80px;right:180px;bottom:350px;font-size:17px">${sunCredit}</div>
+      ${markAt[i] ? `<div class="abs" style="left:${Math.round(markAt[i][0]) - 22}px;top:${Math.round(markAt[i][1]) - 22}px;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:6px solid #ffd35c;box-shadow:0 0 0 3px rgba(12,22,34,.55),0 0 18px rgba(12,22,34,.5)"></div>
+      <div class="abs title white" style="left:${Math.round(markAt[i][0]) + 36}px;top:${Math.round(markAt[i][1]) - 27}px;font-size:46px;white-space:nowrap;text-shadow:0 2px 10px rgba(12,22,34,.9),0 0 3px rgba(12,22,34,.9)">${mark.name}</div>` : ''}`, { transparent: true });
   }
   const reel = path.join(outDir, 'reel-9x16.mp4');
   execFileSync('ffmpeg', [
@@ -236,5 +247,5 @@ export async function run({ outDir }) {
   const pick = [0.04, 0.3, 0.55, 0.78].map((x) => Math.round(n30 * x * (SECONDS - HOLD) / SECONDS));
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', reel, '-vf', `select='${[...pick, n30 - 10].map((n) => `eq(n\\,${n})`).join('+')}',scale=300:-1,tile=5x1`, '-frames:v', '1', '-vsync', 'vfr', path.join(outDir, 'reel-sheet.jpg')]);
   await rm(tmp, { recursive: true, force: true });
-  await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({ site: SITE, mode: MODE, place: arg('place', 'dolomites'), date: MODE === 'year' ? year : date, from: new Date(tFrames[0]).toISOString(), to: new Date(tFrames.at(-1)).toISOString(), sunrise: sunrise?.toISOString(), sunset: sunset?.toISOString(), seconds: SECONDS }, null, 1)}\n`);
+  await writeFile(path.join(outDir, 'data.json'), `${JSON.stringify({ site: SITE, mode: MODE, place: arg('place', 'dolomites'), mark: mark ?? undefined, date: MODE === 'year' ? year : date, from: new Date(tFrames[0]).toISOString(), to: new Date(tFrames.at(-1)).toISOString(), sunrise: sunrise?.toISOString(), sunset: sunset?.toISOString(), seconds: SECONDS }, null, 1)}\n`);
 }
