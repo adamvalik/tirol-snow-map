@@ -4,7 +4,7 @@ A Map trick post (`docs/social.md`, Series): sun and shade through one December 
 
 - **Format**: reel, 9:16, 12 s (`reel-9x16.mp4`). The end frame is the cover
 - **Post**: Mon 14 Dec 2026, evening
-- **Made with**: `node scripts/social.mjs sun --mode day --place blumau --date 2026-12-14 --labels local --title "No sun until<br>the end of January" --end "About 11 weeks in the shade" --end-line "Tap any place to see when<br>the sun clears its ridges." --out social/posts/2026-12-14-sun-blumau`, Mon 14 Dec. From 15 minutes before sunrise (07:50 over a flat horizon) to 20 minutes after sunset (16:27); the sun is 20° high at noon. Clear sky assumed, no trees or buildings
+- **Made with**: `node scripts/social.mjs sun --mode day --place blumau --date 2026-12-14 --mark "11.4475,46.4952,Blumau" --title "No sun until<br>the end of January" --end "About 11 weeks in the shade" --end-line "Tap any place to see when<br>the sun clears its ridges." --out social/posts/2026-12-14-sun-blumau`, Mon 14 Dec. From 15 minutes before sunrise (07:50 over a flat horizon) to 20 minutes after sunset (16:27); the sun is 20° high at noon. Clear sky assumed, no trees or buildings
 - **The dates**: the skyline traced at 25 points 150 m apart across the village. 20 of them get no direct sun on 14 Dec. Across those 20, the sun goes in the middle of them around 10 Nov and comes back around 28 Jan (about 11 weeks); the shortest spell is about 4 weeks (early Dec to early Jan), and some points higher on the slope wait until March. The village's own point on the map: 9 Nov to 1 Feb. So the caption says "about 10 November to the end of January", and that parts of the village differ
 
 ## Caption
@@ -35,7 +35,7 @@ The 3D terrain of the Eisack gorge at Blumau, below Bozen, on 14 December. As a 
 ## Settings
 
 - **Music**: calm, wintry, a little melancholic, instrumental, no lyrics. Search "winter piano", "calm ambient" or "cold morning"; one marked trending helps. Volume about 30 %
-- **Cover**: the end frame with "About 11 weeks in the shade"; check it in the 3:4 grid crop
+- **Cover**: the end frame with "About 11 weeks in the shade" and the ring on Blumau; check it in the 3:4 grid crop
 - **Location**: Blumau / Prato all'Isarco, or Karneid / Cornedo all'Isarco
 - **Topics**: Nature, Travel, Weather, where offered
 - **Share to feed**: on
