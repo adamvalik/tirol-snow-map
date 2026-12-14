@@ -57,3 +57,5 @@ When does the sun reach you?
 ```
 
 ## Posted
+
+- Mon 14 Dec 2026, evening (by about 21:30).
