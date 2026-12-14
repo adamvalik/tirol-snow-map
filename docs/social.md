@@ -315,7 +315,7 @@ The four modes:
 - **True noon** in `year`: the sun is due south in every frame and only its height changes. A fixed clock time would jump when the clocks change in October.
 - **Flat horizon**: sunrise and sunset are those over a flat horizon at the place. The summits see the sun before and after, which is the point of the two slow modes.
 - **The camera** holds a place about 15 km across, at a fixed zoom and tilt, and only turns and drifts a little (`How a flight works`). It shows the land cover, the hillshade and the summits, not the snow: the app draws the shade under the snow cells, so a snow layer would hide it.
-- **The end**: the last 2.5 s hold on "Any day, any time" ("Any day of the year" in `year`), "The real ridges cast the shade. Try it on your mountain." and the address.
+- **The end**: the last 2.5 s hold on "Any day, any time" ("Any day of the year" in `year`), "The real ridges cast the shade. Try it on your mountain." and the address. `--end` and `--end-line` replace the two lines, `--title` and `--sub` the text on top, for a reel with one message.
 - **The credit** says what the shade leaves out: clear sky, and no trees or buildings in the terrain.
 
 Places (`--place`), each a start and an end camera in `SUN_PLACES` in `scripts/social/posts/sun.mjs`:
@@ -326,6 +326,7 @@ Places (`--place`), each a start and an end camera in `SUN_PLACES` in `scripts/s
 | `gardena` | Val Gardena / Gröden | South-east, along the valley to Langkofel |
 | `ortler` | Ortler, Vinschgau | South, at the Ortler's north side |
 | `meran` | Meran / Merano | South-east to south, down the Etsch valley, the Ifinger on the side |
+| `blumau` | Blumau / Prato all'Isarco, in the Eisack gorge, about 6 km across | South, over the sunny Ritten side at the gorge and the shaded slope above the village |
 
 A new place is one more line there: a name and two cameras `[zoom, lat, lon, bearing, pitch]`, zoom as in the other posts (one more than on screen). Keep the zoom at 12 or more, so the app draws its finer shade, and render it `--quick` first. Morning light falls on east faces: a camera that looks west shows a sunrise best.
 
@@ -334,10 +335,16 @@ Options:
 | Option | What | Default |
 | --- | --- | --- |
 | `--mode MODE` | `day`, `sunrise`, `sunset` or `year` | `day` |
-| `--place NAME` | `dolomites`, `gardena`, `ortler` or `meran` | `dolomites` |
+| `--place NAME` | `dolomites`, `gardena`, `ortler`, `meran` or `blumau` | `dolomites` |
 | `--date YYYY-MM-DD` | The day; for `year`, only its year counts | today |
 | `--seconds S` | Length of the reel, the end included | 12 |
 | `--layers LIST` | The app's layers, as in a share link | `sun,basemap,hillshade,relief,labels` |
+| `--labels KIND` | The map's names: `summits`, or `local` with the villages too | `summits` |
+| `--title`, `--sub` | The text on top (`<br>` breaks a line) | the mode's own |
+| `--end`, `--end-line` | The two lines of the end | "Any day, any time" and its line |
+| `--mark LON,LAT,NAME` | A ring and a name on one place in every frame; the map's own names give way to each other as the camera turns, so a reel about one village marks it | none |
+
+A village in the shade: a claim like "no sun until the end of January" comes from the app's own skyline (as in "Sunrise, sunset and shade here", `shared/horizon.ts`), traced at points across the village, not at one point, because the dates change from one end of a village to the other. The caption gives the middle of them and says that some parts wait longer. `social/posts/2026-12-14-sun-blumau/caption.md` has how it was done for Blumau.
 
 How it waits for the shade, and what to look for in the log:
 
@@ -352,6 +359,7 @@ Asking a session, for example:
 - "Make the sun reel for the shortest day in Val Gardena." (`sun --mode day --place gardena --date 2026-12-21`)
 - "Show how the shade grows towards winter." (`sun --mode year --place gardena`)
 - "Add a place for the Rosengarten at sunset." (a new line in `SUN_PLACES`, rendered `--quick` first)
+- "Make a reel of a village that gets no sun in winter." (a new place over the village, `--mark` on it, and its own `--title` and `--end`)
 
 ### The lifts reel
 
