@@ -1,0 +1,66 @@
+{
+ "site": "https://cimamap.com/",
+ "topic": "faces",
+ "snowGeneratedAt": "2026-12-15T13:15:59.264Z",
+ "coverDate": "2026-12-13",
+ "composite": [
+  "2026-12-13",
+  "2026-12-11",
+  "2026-12-08",
+  "2026-12-06"
+ ],
+ "rule": "mean snow cover of the 250 m cells with a slope of 15° or more, facing 315°–45° (N) or 135°–225° (S)",
+ "bands": [
+  {
+   "label": "1,000–1,500 m",
+   "northPct": 28,
+   "southPct": 17,
+   "cells": {
+    "N": 9116,
+    "S": 8617
+   }
+  },
+  {
+   "label": "1,500–2,000 m",
+   "northPct": 56,
+   "southPct": 38,
+   "cells": {
+    "N": 15315,
+    "S": 14374
+   }
+  },
+  {
+   "label": "2,000–2,500 m",
+   "northPct": 91,
+   "southPct": 78,
+   "cells": {
+    "N": 16734,
+    "S": 16263
+   }
+  },
+  {
+   "label": "Over 2,500 m",
+   "northPct": 96,
+   "southPct": 95,
+   "cells": {
+    "N": 10377,
+    "S": 10612
+   }
+  }
+ ],
+ "vinschgau": {
+  "band": "1,500–2,000 m",
+  "northPct": 29,
+  "southPct": 19,
+  "cells": {
+   "N": 643,
+   "S": 590
+  },
+  "box": {
+   "west": 10.55,
+   "east": 11,
+   "south": 46.55,
+   "north": 46.72
+  }
+ }
+}
