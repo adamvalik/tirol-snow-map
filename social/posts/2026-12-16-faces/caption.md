@@ -62,3 +62,5 @@ Which slopes get the sun?
 ```
 
 ## Posted
+
+- Wed 16 Dec 2026, scheduled for 18:00.
