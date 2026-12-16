@@ -1,9 +1,10 @@
 {
  "site": "https://cimamap.com/",
  "topic": "faces",
- "snowGeneratedAt": "2026-12-15T13:15:59.264Z",
- "coverDate": "2026-12-13",
+ "snowGeneratedAt": "2026-12-15T23:53:58.220Z",
+ "coverDate": "2026-12-15",
  "composite": [
+  "2026-12-15",
   "2026-12-13",
   "2026-12-11",
   "2026-12-08",
@@ -13,45 +14,45 @@
  "bands": [
   {
    "label": "1,000–1,500 m",
-   "northPct": 28,
-   "southPct": 17,
+   "northPct": 22,
+   "southPct": 14,
    "cells": {
-    "N": 9116,
-    "S": 8617
+    "N": 11581,
+    "S": 11391
    }
   },
   {
    "label": "1,500–2,000 m",
-   "northPct": 56,
-   "southPct": 38,
+   "northPct": 51,
+   "southPct": 32,
    "cells": {
-    "N": 15315,
-    "S": 14374
+    "N": 19275,
+    "S": 19481
    }
   },
   {
    "label": "2,000–2,500 m",
-   "northPct": 91,
-   "southPct": 78,
+   "northPct": 88,
+   "southPct": 75,
    "cells": {
-    "N": 16734,
-    "S": 16263
+    "N": 18600,
+    "S": 18538
    }
   },
   {
    "label": "Over 2,500 m",
-   "northPct": 96,
-   "southPct": 95,
+   "northPct": 95,
+   "southPct": 92,
    "cells": {
-    "N": 10377,
-    "S": 10612
+    "N": 10689,
+    "S": 10932
    }
   }
  ],
  "vinschgau": {
   "band": "1,500–2,000 m",
-  "northPct": 29,
-  "southPct": 19,
+  "northPct": 43,
+  "southPct": 12,
   "cells": {
    "N": 643,
    "S": 590
