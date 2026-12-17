@@ -172,7 +172,7 @@ export async function run({ outDir }) {
       <div class="abs" style="left:80px;right:180px;bottom:430px">
         <div class="cap" style="font-size:26px;margin-bottom:12px">Typical new snow ${height}</div>
         <div class="big" style="font-size:${end ? 120 : 150}px">${end ? headline.replace(' to ', '–') : `${typ.medianAt(frames[k].time) ?? 0} cm`}</div>
-        ${end ? `<div class="sub" style="font-size:30px;margin-top:10px">${where}</div>` : ''}
+        ${end ? `<div class="sub white" style="font-size:30px;margin-top:10px">${where}</div>` : ''}
         ${end ? `<div style="margin-top:34px">${brand(1.25)}</div><div class="dim" style="font-size:30px;margin-top:20px">Free, in your browser</div>` : `<div style="width:440px;margin-top:34px">${legend('New snow, cm', 1.1)}</div>`}
       </div>
       <div class="abs dim" style="left:80px;right:180px;bottom:350px;font-size:17px">${fcCredit}</div>`, { transparent: true });
