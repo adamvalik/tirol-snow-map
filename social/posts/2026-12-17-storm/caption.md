@@ -54,3 +54,4 @@ Your mountain's forecast
 ```
 
 ## Posted
+- Thu 17 Dec 2026, about 20:30, with the cautious caption (amount depends on height and place).
