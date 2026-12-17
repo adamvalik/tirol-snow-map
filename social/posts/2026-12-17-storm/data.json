@@ -1,0 +1,29 @@
+{
+ "site": "https://cimamap.com/",
+ "forecastGeneratedAt": "2026-12-17T17:20:56.057Z",
+ "peakCm": 200,
+ "until": "2026-12-20T18:00:00.000Z",
+ "firstFrame": 0,
+ "typical": {
+  "text": "70 to 90 cm",
+  "low": 70,
+  "high": 90,
+  "median": 80,
+  "aboveM": 2000,
+  "where": "Ratschings, Ulten Valley and Upper Passeier Valley",
+  "regions": [
+   "Ratschings",
+   "Ulten Valley",
+   "Upper Passeier Valley"
+  ],
+  "cells": 1576
+ },
+ "most": {
+  "cm": 97,
+  "region": "Ulten Valley",
+  "local": "Ultental / Val d'Ultimo",
+  "elevation": 2039,
+  "lon": 11.085,
+  "lat": 46.519
+ }
+}
