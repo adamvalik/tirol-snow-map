@@ -11,18 +11,20 @@ The first post of the storm: the forecast new snow building up over South Tyrol 
 ```
 A lot of new snow for the west of South Tyrol: about 70 to 90 cm above 2,000 m by Sunday evening, in the forecast.
 
-It starts on Friday and the most falls on Sunday, in the Passeier, the Ultental and around Ratschings. Up to about 95 cm in the Ultental at 2,000 m. Gröden and the Dolomites get less, about 30 cm.
+That is the high ground of the Passeier, the Ultental and around Ratschings. How much you get depends on where and how high you are: lower down it falls as rain at first, and further east it is much less, about 30 cm in Gröden and the Dolomites.
 
-The models do not agree: this is the wettest of them. ECMWF has about 20 to 40 cm in the same places, Météo-France 35 to 60. The freezing level stays near 1,500 m on Friday and Saturday and drops to about 1,100 m on Sunday.
+It starts on Friday and the most falls on Sunday. The freezing level stays near 1,500 m on Friday and Saturday and drops to about 1,100 m on Sunday.
+
+The models do not agree, and this is the wettest of them: ECMWF has about 20 to 40 cm in the same places, Météo-France 35 to 60.
 
 Forecast from the Open-Meteo model blend, as of Thursday 18:20. It will change. Once it has fallen, the stations' numbers follow.
 
-Watch it build up, then open your mountain at cimamap.com for the forecast at its height.
+Watch it build up, then open your mountain at cimamap.com for the forecast at its own height.
 
 Not for avalanche decisions: avalanche.report.
 
-Viel Neuschnee im Westen Südtirols: laut Prognose 70 bis 90 cm über 2.000 m bis Sonntagabend, im Passeier, im Ultental und um Ratschings.
-Tanta neve nell'ovest dell'Alto Adige: secondo le previsioni 70–90 cm sopra i 2.000 m entro domenica sera, in Val Passiria, Val d'Ultimo e a Racines.
+Viel Neuschnee im Westen Südtirols: laut Prognose 70 bis 90 cm über 2.000 m bis Sonntagabend, im Passeier, im Ultental und um Ratschings. Tiefer und weiter östlich deutlich weniger.
+Tanta neve nell'ovest dell'Alto Adige: secondo le previsioni 70–90 cm sopra i 2.000 m entro domenica sera, in Val Passiria, Val d'Ultimo e a Racines. Più in basso e più a est molto meno.
 
 #südtirol #altoadige #passeier #neuschnee #snow
 ```
