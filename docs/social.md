@@ -21,7 +21,7 @@ The account does two jobs at once:
 - **It answers the question the app answers**: where is the snow in South Tyrol, and where will it be? With the app's own data on the real terrain, never stock photos or generated landscapes. A dated map of what the satellite saw, what about 330 stations measured and what the forecast says is rarer and more useful than a photo from one slope.
 - **It shows the app.** Reels of what the map can do (sun and shade, lifts in 3D, a tour on the terrain, the timeline) make people want to try it themselves. These posts are for views and curiosity, and every one ends on cimamap.com.
 
-Being right matters more than being loud. A viral snow map that turns out wrong costs the trust the app lives on. Posts say "forecast" and give the time it is for. A headline is never the extreme: it says where the snow falls and a typical amount there ("30 to 40 cm on the main ridge by Friday"). The most anywhere, if it is said at all, goes in the caption with its place and height, as "up to" (Dec 9: the first storm reel said up to 71 cm, and the stations measured up to 37 cm). `storm` and `fallen` work the headline out the same way (`scripts/social/typical.mjs`): "where" is the avalanche warning regions with the most new snow, "typical" the middle half of the amounts there (forecast cells above a height for `storm`, stations for `fallen`). The most anywhere is in the post's `data.json` for the caption.
+Being right matters more than being loud. A viral snow map that turns out wrong costs the trust the app lives on. Posts say "forecast" and give the time it is for. A headline is never the extreme: it says where the snow falls and a typical amount there ("30 to 40 cm on the main ridge by Friday"). The most anywhere, if it is said at all, goes in the caption with its place and height, as "up to" (Dec 9: the first storm reel said up to 71 cm, and the stations measured up to 37 cm). `storm` and `fallen` work the headline out the same way (`scripts/social/typical.mjs`): "where" is the avalanche warning regions with the most new snow, "typical" the middle half of the amounts there (forecast cells above a height for `storm`, the South Tyrol stations for `fallen`, with at least three in a region when there are such regions). The most anywhere is in the post's `data.json` for the caption.
 
 ## Until Christmas: try everything
 
@@ -185,6 +185,7 @@ node scripts/social.mjs stations  # Facts: the stations on the map, how high the
 node scripts/social.mjs island    # South Tyrol with the snow the satellite saw last
 node scripts/social.mjs fallen    # after a storm: the stations with the most new snow in 72 h
 node scripts/social.mjs fallen --where "On the main ridge"     # the area in our words instead of the region names
+node scripts/social.mjs fallen --no-towns    # without the town names on the map
 node scripts/social.mjs weekend   # Friday: snow on the ground by height, new snow to Sunday (reel and story)
 node scripts/social.mjs track --gpx ridge.gpx --kind Hike   # Tour: a flight along our own GPX track (reel)
 node scripts/social.mjs track --gpx ridge.gpx --depth       # the same, with the snow depth along the way
