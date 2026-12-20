@@ -1,0 +1,96 @@
+{
+ "site": "https://cimamap.com/",
+ "heightM": 2000,
+ "historyGeneratedAt": "2026-12-20T16:21:28.472Z",
+ "days": [
+  {
+   "date": "2026-12-07",
+   "cm": 26,
+   "stations": 61,
+   "coverDate": "2026-12-06"
+  },
+  {
+   "date": "2026-12-08",
+   "cm": 26,
+   "stations": 61,
+   "coverDate": "2026-12-08"
+  },
+  {
+   "date": "2026-12-09",
+   "cm": 27,
+   "stations": 61,
+   "coverDate": "2026-12-08"
+  },
+  {
+   "date": "2026-12-10",
+   "cm": 31,
+   "stations": 61,
+   "coverDate": "2026-12-08"
+  },
+  {
+   "date": "2026-12-11",
+   "cm": 38,
+   "stations": 61,
+   "coverDate": "2026-12-08"
+  },
+  {
+   "date": "2026-12-12",
+   "cm": 39,
+   "stations": 61,
+   "coverDate": "2026-12-11"
+  },
+  {
+   "date": "2026-12-13",
+   "cm": 35,
+   "stations": 61,
+   "coverDate": "2026-12-13"
+  },
+  {
+   "date": "2026-12-14",
+   "cm": 38,
+   "stations": 61,
+   "coverDate": "2026-12-13"
+  },
+  {
+   "date": "2026-12-15",
+   "cm": 35,
+   "stations": 61,
+   "coverDate": "2026-12-13"
+  },
+  {
+   "date": "2026-12-16",
+   "cm": 36,
+   "stations": 61,
+   "coverDate": "2026-12-15"
+  },
+  {
+   "date": "2026-12-17",
+   "cm": 36,
+   "stations": 61,
+   "coverDate": "2026-12-16"
+  },
+  {
+   "date": "2026-12-18",
+   "cm": 45,
+   "stations": 61,
+   "coverDate": "2026-12-18"
+  },
+  {
+   "date": "2026-12-19",
+   "cm": 49,
+   "stations": 61,
+   "coverDate": "2026-12-18"
+  },
+  {
+   "date": "2026-12-20",
+   "cm": 68,
+   "stations": 61,
+   "coverDate": "2026-12-18"
+  }
+ ],
+ "deepest": {
+  "date": "2026-12-20",
+  "cm": 68
+ },
+ "seconds": 11.6
+}

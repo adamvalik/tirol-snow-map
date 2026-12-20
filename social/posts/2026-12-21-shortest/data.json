@@ -1,0 +1,12 @@
+{
+ "site": "https://cimamap.com/",
+ "mode": "year",
+ "place": "gardena",
+ "date": {
+  "from": "2026-06-21",
+  "days": 183
+ },
+ "from": "2026-06-21T11:15:12.795Z",
+ "to": "2026-12-21T11:11:26.656Z",
+ "seconds": 12
+}
