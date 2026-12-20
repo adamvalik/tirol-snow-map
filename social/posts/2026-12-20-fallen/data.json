@@ -1,0 +1,65 @@
+{
+ "site": "https://cimamap.com/",
+ "stationsGeneratedAt": "2026-12-20T16:21:28.472Z",
+ "typical": {
+  "text": "65 to 80 cm",
+  "low": 65,
+  "high": 80,
+  "median": 80,
+  "where": "Ulten Valley",
+  "regions": [
+   "Ulten Valley"
+  ],
+  "stations": 3
+ },
+ "rows": [
+  {
+   "id": "euregio-linea:IT-32-BZ/12502SF",
+   "name": "Meteomont Zirmuanhütte - Meteomont Malga Fara",
+   "elevation": 2251,
+   "snowChange72hCm": 81,
+   "snowDepthCm": 115,
+   "observedAt": "2026-12-20T15:00:00.000Z"
+  },
+  {
+   "id": "province-bz:90005SF",
+   "name": "Proveis Samerberg - Proves Alpe di Brez",
+   "elevation": 2142,
+   "snowChange72hCm": 81,
+   "snowDepthCm": 95.8,
+   "observedAt": "2026-12-20T16:10:00.000Z"
+  },
+  {
+   "id": "province-bz:66100SF",
+   "name": "Pfunders Stutzenalm - Fundres Malga Stutzen",
+   "elevation": 2050,
+   "snowChange72hCm": 76,
+   "snowDepthCm": 98.5,
+   "observedAt": "2026-12-20T16:10:00.000Z"
+  },
+  {
+   "id": "euregio-linea:IT-32-BZ/30602SF",
+   "name": "Meteomont Zirogeralm - Meteomont Malga Zirago",
+   "elevation": 1918,
+   "snowChange72hCm": 75,
+   "snowDepthCm": 119,
+   "observedAt": "2026-12-20T16:00:00.000Z"
+  },
+  {
+   "id": "euregio-linea:IT-32-BZ/35052SF",
+   "name": "Meteomont Rinner Scharte - Meteomont Passo Romano",
+   "elevation": 2040,
+   "snowChange72hCm": 75,
+   "snowDepthCm": 111,
+   "observedAt": "2026-12-20T16:00:00.000Z"
+  },
+  {
+   "id": "euregio-linea:IT-32-BZ/68402SF",
+   "name": "Meteomont Vals Jochtal - Meteomont Valles Jochtal",
+   "elevation": 2007,
+   "snowChange72hCm": 75,
+   "snowDepthCm": 92,
+   "observedAt": "2026-12-20T16:00:00.000Z"
+  }
+ ]
+}
