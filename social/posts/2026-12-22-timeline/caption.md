@@ -1,24 +1,24 @@
-# Two weeks of snow in 10 seconds, 7 to 20 Dec
+# Two weeks of snow in 10 seconds, 9 to 22 Dec
 
-A Map trick post (`docs/social.md`, Series): a slow turn over South Tyrol on the depth estimate while the app's timeline runs from 7 Dec to 20 Dec, with the typical snow at 2,000 m and a bar for each day. Two quiet weeks, then the storm of 18 to 20 Dec: the snow at 2,000 m goes from about 26 cm to about 68 cm.
+A Map trick post (`docs/social.md`, Series): a slow turn over South Tyrol on the depth estimate while the app's timeline runs from 9 Dec to 22 Dec, with the typical snow at 2,000 m and a bar for each day. A quiet week, then the storm of 18 to 20 Dec: the snow at 2,000 m goes from about 27 cm to about 70 cm.
 
 - **Format**: reel, 9:16, 11.6 s (`reel-9x16.mp4`). The end frame is the cover
 - **Post**: Tue 22 Dec 2026, evening
-- **Made with**: `node scripts/social.mjs timeline --out social/posts/2026-12-22-timeline`, Sun 20 Dec, from `history.json` of 17:21 (16:21 UTC). Typical snow at 2,000 m (stations near that height): 26 cm on 7 Dec, 35 to 39 cm from 11 to 17 Dec, 45 on 18 Dec, 49 on 19 Dec, 68 on 20 Dec
+- **Made with**: `node scripts/social.mjs timeline --out social/posts/2026-12-22-timeline`, Tue 22 Dec, from `history.json` of 11:51 (10:51 UTC). Typical snow at 2,000 m (stations near that height): 27 cm on 9 Dec, 35 to 39 cm from 11 to 17 Dec, 45 on 18 Dec, 49 on 19 Dec, 70 on 20 Dec, 72 on 21 Dec, 70 on 22 Dec. Replaces the version of Sun 20 Dec (7 to 20 Dec)
 
 ## Caption
 
 ```
-Two weeks of snow in South Tyrol in ten seconds: from 7 to 20 December, day by day, as the map's timeline shows it.
+Two weeks of snow in South Tyrol in ten seconds: from 9 to 22 December, day by day, as the map's timeline shows it.
 
-At 2,000 m the snow sat at about 26 cm in early December and about 35 to 40 cm through the middle of the month. Then the storm of 18 to 20 December: by Sunday about 68 cm, typical at the stations near that height.
+At 2,000 m the snow was about 27 cm deep on 9 December and about 35 to 40 cm through the middle of the month. Then came the storm of 18 to 20 December: about 70 cm by Sunday, and still about 70 cm today. These are typical depths at the stations near that height.
 
-The timeline on cimamap.com goes two weeks back and three days ahead. Slide through the days and watch your valley fill up.
+The timeline on cimamap.com goes two weeks back and three days ahead. Slide through the days and see how much your valley got.
 
 Not for avalanche decisions: avalanche.report.
 
-Zwei Wochen Schnee in Südtirol: auf 2.000 m von 26 auf 68 cm.
-Due settimane di neve in Alto Adige: a 2.000 m da 26 a 68 cm.
+Zwei Wochen Schnee in Südtirol: auf 2.000 m von 27 auf 70 cm.
+Due settimane di neve in Alto Adige: a 2.000 m da 27 a 70 cm.
 
 #südtirol #altoadige #neuschnee #skitouren #snow
 ```
